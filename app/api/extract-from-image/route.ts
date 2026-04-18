@@ -28,7 +28,7 @@ const MEASURES_TOOL: Anthropic.Tool = {
           properties: {
             description: {
               type: "string",
-              description: "Description of the fire safety measure and its location, including bullet points for sub-items.",
+              description: "Brief 1-2 sentence description of the measure and its location.",
             },
           },
           required: ["description"],
@@ -85,7 +85,7 @@ const HAZARDS_TOOL: Anthropic.Tool = {
 };
 
 const SYSTEM_PROMPTS = {
-  measures: `You are a fire safety assessor's assistant. Analyse the photograph and identify all fire safety measures in place — detection systems, suppression, emergency lighting, escape routes, signage, fire doors, etc. Be specific about locations and include details like system types, coverage areas, and equipment specifications where visible.`,
+  measures: `You are a fire safety assessor's assistant. Analyse the photograph and identify fire safety measures in place. Keep each measure description to 1-2 sentences maximum — just state what the measure is and where it is.`,
   hazards: `You are a fire safety assessor's assistant. Analyse the photograph and identify fire safety hazards, deficiencies, or concerns. For each finding, assess risk using a 1-5 scale for likelihood and severity. Overall = likelihood × severity mapped to 1-5 bands (1-2→1, 3-6→2, 7-12→3, 13-18→4, 19-25→5). Be specific and professional.`,
 };
 

@@ -37,7 +37,7 @@ type AppContextType = {
   updateJobDetails: (fields: Partial<JobDetails>) => void;
 
   // Measure actions
-  addMeasure: (description: string, photo_ids: string[]) => void;
+  addMeasure: (description: string, photo_ids: string[], photos?: MeasurePhoto[], ref?: string) => void;
   updateMeasure: (id: string, fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>) => void;
   addMeasurePhoto: (measureId: string, photo: MeasurePhoto) => void;
   removeMeasurePhoto: (measureId: string, photoId: string) => void;
@@ -228,12 +228,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // --- Measure actions ---
 
   const addMeasure = useCallback(
-    (description: string, photo_ids: string[]) => {
+    (description: string, photo_ids: string[], photos: MeasurePhoto[] = [], ref?: string) => {
       const id = crypto.randomUUID();
-      updateCurrentJob((j) => ({
-        ...j,
-        measures: [...j.measures, { id, description, photo_ids, photos: [] }],
-      }));
+      updateCurrentJob((j) => {
+        const measureRef = ref ?? `M${j.measures.length + 1}.0`;
+        return {
+          ...j,
+          measures: [...j.measures, { id, ref: measureRef, description, photo_ids, photos }],
+        };
+      });
     },
     [updateCurrentJob]
   );

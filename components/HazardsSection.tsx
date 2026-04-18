@@ -4,14 +4,26 @@ import { useRef, useState } from "react";
 import { CATEGORIES, Finding, Premises } from "@/lib/types";
 import { riskOverall, riskColor, riskLabel } from "@/lib/risk";
 
-function nextFindingId(
-  category: string,
-  existingFindings: Finding[]
-): string {
-  const catIndex = (CATEGORIES as readonly string[]).indexOf(category) + 1;
-  const count =
-    existingFindings.filter((f) => f.category === category).length + 1;
-  return `${catIndex}.${count}`;
+function nextHazardRef(existingFindings: Finding[]): string {
+  const existingGroups = existingFindings
+    .map((f) => {
+      const match = f.id.match(/^H(\d+)\./);
+      return match ? parseInt(match[1], 10) : 0;
+    })
+    .filter((n) => n > 0);
+  const groupNum =
+    existingGroups.length > 0 ? Math.max(...existingGroups) + 1 : 1;
+  return `H-${groupNum}.0`;
+}
+
+function nextGroupRef(existingFindings: Finding[]): number {
+  const existingGroups = existingFindings
+    .map((f) => {
+      const match = f.id.match(/^H(\d+)\./);
+      return match ? parseInt(match[1], 10) : 0;
+    })
+    .filter((n) => n > 0);
+  return existingGroups.length > 0 ? Math.max(...existingGroups) + 1 : 1;
 }
 
 type FormState = {
@@ -76,27 +88,45 @@ function HazardRow({
 }) {
   return (
     <tr className="border-b border-slate-100 last:border-0 align-top">
-      <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{finding.id}</td>
+      <td className="px-3 py-2 text-slate-500 whitespace-nowrap">
+        {finding.id}
+      </td>
       <td className="px-3 py-2 text-slate-500 text-xs">{finding.category}</td>
       <td className="px-3 py-2">
-        <p className="font-medium text-slate-900 text-sm">{finding.hazard_description}</p>
+        <p className="font-medium text-slate-900 text-sm">
+          {finding.hazard_description}
+        </p>
         {finding.location && (
           <p className="text-xs text-slate-500 mt-0.5">{finding.location}</p>
         )}
       </td>
-      <td className="px-3 py-2 text-xs text-slate-600">{finding.persons_affected}</td>
-      <td className="px-3 py-2 text-xs text-slate-600">{finding.existing_controls}</td>
+      <td className="px-3 py-2 text-xs text-slate-600">
+        {finding.persons_affected}
+      </td>
+      <td className="px-3 py-2 text-xs text-slate-600">
+        {finding.existing_controls}
+      </td>
       <td className="px-3 py-2 text-center whitespace-nowrap">
-        <span className={`text-xs font-semibold ${riskColor(finding.current_risk.overall)}`}>
+        <span
+          className={`text-xs font-semibold ${riskColor(finding.current_risk.overall)}`}
+        >
           {finding.current_risk.likelihood}/{finding.current_risk.severity}{" "}
-          <span className="font-bold">{riskLabel(finding.current_risk.overall)}</span>
+          <span className="font-bold">
+            {riskLabel(finding.current_risk.overall)}
+          </span>
         </span>
       </td>
-      <td className="px-3 py-2 text-xs text-slate-600">{finding.recommendations}</td>
+      <td className="px-3 py-2 text-xs text-slate-600">
+        {finding.recommendations}
+      </td>
       <td className="px-3 py-2 text-center whitespace-nowrap">
-        <span className={`text-xs font-semibold ${riskColor(finding.residual_risk.overall)}`}>
+        <span
+          className={`text-xs font-semibold ${riskColor(finding.residual_risk.overall)}`}
+        >
           {finding.residual_risk.likelihood}/{finding.residual_risk.severity}{" "}
-          <span className="font-bold">{riskLabel(finding.residual_risk.overall)}</span>
+          <span className="font-bold">
+            {riskLabel(finding.residual_risk.overall)}
+          </span>
         </span>
       </td>
       <td className="px-3 py-2 text-right">
@@ -139,15 +169,23 @@ export default function HazardsSection({
     const resOverall = riskOverall(form.res_l, form.res_s);
 
     const finding: Finding = {
-      id: nextFindingId(form.category, findings),
+      id: nextHazardRef(findings),
       category: form.category,
       location: form.location,
       hazard_description: form.hazard_description,
       persons_affected: form.persons_affected,
       existing_controls: form.existing_controls,
-      current_risk: { likelihood: form.cur_l, severity: form.cur_s, overall: curOverall },
+      current_risk: {
+        likelihood: form.cur_l,
+        severity: form.cur_s,
+        overall: curOverall,
+      },
       recommendations: form.recommendations,
-      residual_risk: { likelihood: form.res_l, severity: form.res_s, overall: resOverall },
+      residual_risk: {
+        likelihood: form.res_l,
+        severity: form.res_s,
+        overall: resOverall,
+      },
     };
 
     onAdd(finding);
@@ -184,12 +222,13 @@ export default function HazardsSection({
       });
       if (!res.ok) throw new Error("Extraction failed");
       const data: { findings: Omit<Finding, "id">[] } = await res.json();
-      for (const f of data.findings) {
+      const groupNum = nextGroupRef(findings);
+      data.findings.forEach((f, i) => {
         onAdd({
           ...f,
-          id: nextFindingId(f.category, findings),
+          id: `H${groupNum}.${i}`,
         });
-      }
+      });
     } catch (err) {
       console.error("Hazard extraction error:", err);
     } finally {
@@ -206,7 +245,22 @@ export default function HazardsSection({
     <div>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-slate-400"
+          >
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
           Hazards
           {findings.length > 0 && (
             <span className="text-xs font-normal text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">
@@ -215,7 +269,13 @@ export default function HazardsSection({
           )}
         </h2>
         <div className="flex items-center gap-2">
-          <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageExtract} />
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleImageExtract}
+          />
           <button
             onClick={() => imageInputRef.current?.click()}
             disabled={extracting}
@@ -223,12 +283,45 @@ export default function HazardsSection({
           >
             {extracting ? (
               <>
-                <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                <svg
+                  className="animate-spin h-4 w-4"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
+                </svg>
                 Extracting...
               </>
             ) : (
               <>
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                </svg>
                 From image
               </>
             )}
@@ -249,14 +342,30 @@ export default function HazardsSection({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80">
-                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">Ref</th>
-                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Category</th>
-                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Hazard / Location</th>
-                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Persons</th>
-                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Controls</th>
-                <th className="px-3 py-2.5 text-center text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">Current</th>
-                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Recommendations</th>
-                <th className="px-3 py-2.5 text-center text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">Residual</th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                  Ref
+                </th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Category
+                </th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Hazard / Location
+                </th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Persons
+                </th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Controls
+                </th>
+                <th className="px-3 py-2.5 text-center text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                  Current
+                </th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Recommendations
+                </th>
+                <th className="px-3 py-2.5 text-center text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                  Residual
+                </th>
                 <th className="px-3 py-2.5 w-8"></th>
               </tr>
             </thead>
@@ -274,8 +383,12 @@ export default function HazardsSection({
       ) : (
         !showForm && (
           <div className="bg-white border border-dashed border-slate-300 rounded-lg p-8 text-center mb-6">
-            <p className="text-slate-600 text-sm font-medium">No hazards recorded yet</p>
-            <p className="text-slate-400 text-xs mt-1">Add hazards manually or generate them from photos</p>
+            <p className="text-slate-600 text-sm font-medium">
+              No hazards recorded yet
+            </p>
+            <p className="text-slate-400 text-xs mt-1">
+              Add hazards manually or generate them from photos
+            </p>
           </div>
         )
       )}
@@ -285,11 +398,15 @@ export default function HazardsSection({
           onSubmit={handleAddHazard}
           className="bg-white border border-slate-200 rounded-lg p-6 mb-6"
         >
-          <h3 className="text-sm font-semibold text-slate-900 mb-4">New Hazard</h3>
+          <h3 className="text-sm font-semibold text-slate-900 mb-4">
+            New Hazard
+          </h3>
 
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Category
+              </label>
               <select
                 value={form.category}
                 onChange={(e) => update("category", e.target.value)}
@@ -303,7 +420,9 @@ export default function HazardsSection({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Location</label>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Location
+              </label>
               <input
                 type="text"
                 placeholder="e.g. 3rd floor corridor"
@@ -353,27 +472,53 @@ export default function HazardsSection({
 
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-2">Current Risk Rating</label>
+              <label className="block text-xs font-medium text-slate-700 mb-2">
+                Current Risk Rating
+              </label>
               <div className="flex gap-4 items-end">
-                <RiskSelect label="Likelihood" value={form.cur_l} onChange={(v) => update("cur_l", v)} />
-                <RiskSelect label="Severity" value={form.cur_s} onChange={(v) => update("cur_s", v)} />
+                <RiskSelect
+                  label="Likelihood"
+                  value={form.cur_l}
+                  onChange={(v) => update("cur_l", v)}
+                />
+                <RiskSelect
+                  label="Severity"
+                  value={form.cur_s}
+                  onChange={(v) => update("cur_s", v)}
+                />
                 <div className="flex flex-col gap-1">
                   <span className="text-xs text-slate-500">Overall</span>
-                  <span className={`text-sm font-bold py-1 ${riskColor(riskOverall(form.cur_l, form.cur_s))}`}>
-                    {riskLabel(riskOverall(form.cur_l, form.cur_s))} ({riskOverall(form.cur_l, form.cur_s)})
+                  <span
+                    className={`text-sm font-bold py-1 ${riskColor(riskOverall(form.cur_l, form.cur_s))}`}
+                  >
+                    {riskLabel(riskOverall(form.cur_l, form.cur_s))} (
+                    {riskOverall(form.cur_l, form.cur_s)})
                   </span>
                 </div>
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-2">Residual Risk Rating</label>
+              <label className="block text-xs font-medium text-slate-700 mb-2">
+                Residual Risk Rating
+              </label>
               <div className="flex gap-4 items-end">
-                <RiskSelect label="Likelihood" value={form.res_l} onChange={(v) => update("res_l", v)} />
-                <RiskSelect label="Severity" value={form.res_s} onChange={(v) => update("res_s", v)} />
+                <RiskSelect
+                  label="Likelihood"
+                  value={form.res_l}
+                  onChange={(v) => update("res_l", v)}
+                />
+                <RiskSelect
+                  label="Severity"
+                  value={form.res_s}
+                  onChange={(v) => update("res_s", v)}
+                />
                 <div className="flex flex-col gap-1">
                   <span className="text-xs text-slate-500">Overall</span>
-                  <span className={`text-sm font-bold py-1 ${riskColor(riskOverall(form.res_l, form.res_s))}`}>
-                    {riskLabel(riskOverall(form.res_l, form.res_s))} ({riskOverall(form.res_l, form.res_s)})
+                  <span
+                    className={`text-sm font-bold py-1 ${riskColor(riskOverall(form.res_l, form.res_s))}`}
+                  >
+                    {riskLabel(riskOverall(form.res_l, form.res_s))} (
+                    {riskOverall(form.res_l, form.res_s)})
                   </span>
                 </div>
               </div>
@@ -382,7 +527,8 @@ export default function HazardsSection({
 
           <div className="mb-5">
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Additional Control Measures Recommended <span className="text-red-500">*</span>
+              Additional Control Measures Recommended{" "}
+              <span className="text-red-500">*</span>
             </label>
             <textarea
               rows={2}

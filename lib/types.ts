@@ -9,7 +9,11 @@ export type Premises = {
 
 export type JobType = "fire";
 
-export type WorkflowStatus = "upcoming" | "in_progress" | "in_review" | "complete";
+export type WorkflowStatus =
+  | "upcoming"
+  | "in_progress"
+  | "in_review"
+  | "complete";
 
 export const WORKFLOW_STATUS_LABELS: Record<WorkflowStatus, string> = {
   upcoming: "Upcoming",
@@ -52,11 +56,11 @@ export type JobDetails = {
   report_company: string;
 
   // Assessment context
-  categories_of_persons: string;      // e.g. "Residents, Staff, Visitors, Contractors"
+  categories_of_persons: string; // e.g. "Residents, Staff, Visitors, Contractors"
   approximate_sleeping_numbers: string;
   special_consideration_groups: string;
-  fire_response_policy: string;       // e.g. "Stay Put" | "Simultaneous Evacuation"
-  existing_fire_measures: string;     // narrative of detection/suppression/escape systems
+  fire_response_policy: string; // e.g. "Stay Put" | "Simultaneous Evacuation"
+  existing_fire_measures: string; // narrative of detection/suppression/escape systems
   assembly_point: string;
   fire_loss_experience: string;
 };
@@ -93,6 +97,7 @@ export type MeasurePhoto = {
 /** A single fire equipment / measure entry in the "Measures in Place" section. */
 export type Measure = {
   id: string;
+  ref: string; // e.g. "M-1.0", "M-1.1", "M-2.0"
   description: string; // free text — what the measure is and where it is located
   photo_ids: string[]; // references to Photo.id on the same job
   photos: MeasurePhoto[]; // images uploaded directly against this measure

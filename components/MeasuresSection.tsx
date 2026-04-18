@@ -13,7 +13,10 @@ function MeasureRow({
 }: {
   measure: Measure;
   photoMap: Map<string, Photo>;
-  onUpdate: (id: string, fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>) => void;
+  onUpdate: (
+    id: string,
+    fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>,
+  ) => void;
   onAddPhoto: (measureId: string, photo: MeasurePhoto) => void;
   onRemovePhoto: (measureId: string, photoId: string) => void;
   onDelete: (id: string) => void;
@@ -44,11 +47,16 @@ function MeasureRow({
   }
 
   const directPhotos = measure.photos ?? [];
-  const linkedPhotos = measure.photo_ids.map((id) => photoMap.get(id)).filter(Boolean) as Photo[];
+  const linkedPhotos = measure.photo_ids
+    .map((id) => photoMap.get(id))
+    .filter(Boolean) as Photo[];
   const hasAnyPhoto = directPhotos.length > 0 || linkedPhotos.length > 0;
 
   return (
     <tr className="border-b border-slate-100 last:border-0 align-top">
+      <td className="px-4 py-3 text-slate-500 text-sm whitespace-nowrap">
+        {measure.ref}
+      </td>
       <td className="px-4 py-3">
         {editing ? (
           <div className="flex flex-col gap-2">
@@ -59,8 +67,21 @@ function MeasureRow({
               className="w-full border border-slate-300 rounded px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400"
             />
             <div className="flex gap-2">
-              <button onClick={save} className="text-xs bg-slate-800 text-white px-3 py-1 rounded hover:bg-slate-700 transition-colors">Save</button>
-              <button onClick={() => { setEditing(false); setDraft(measure.description); }} className="text-xs border border-slate-300 text-slate-600 px-3 py-1 rounded hover:bg-slate-50 transition-colors">Cancel</button>
+              <button
+                onClick={save}
+                className="text-xs bg-slate-800 text-white px-3 py-1 rounded hover:bg-slate-700 transition-colors"
+              >
+                Save
+              </button>
+              <button
+                onClick={() => {
+                  setEditing(false);
+                  setDraft(measure.description);
+                }}
+                className="text-xs border border-slate-300 text-slate-600 px-3 py-1 rounded hover:bg-slate-50 transition-colors"
+              >
+                Cancel
+              </button>
             </div>
           </div>
         ) : (
@@ -148,8 +169,16 @@ export default function MeasuresSection({
   measures: Measure[];
   photos: Photo[];
   premises: Premises;
-  onAdd: (description: string, photo_ids: string[]) => void;
-  onUpdate: (id: string, fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>) => void;
+  onAdd: (
+    description: string,
+    photo_ids: string[],
+    photos?: MeasurePhoto[],
+    ref?: string,
+  ) => void;
+  onUpdate: (
+    id: string,
+    fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>,
+  ) => void;
   onAddPhoto: (measureId: string, photo: MeasurePhoto) => void;
   onRemovePhoto: (measureId: string, photoId: string) => void;
   onDelete: (id: string) => void;
@@ -170,7 +199,7 @@ export default function MeasuresSection({
 
   function togglePhoto(id: string) {
     setSelectedPhotoIds((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
     );
   }
 
@@ -203,9 +232,23 @@ export default function MeasuresSection({
       });
       if (!res.ok) throw new Error("Extraction failed");
       const data: { measures: { description: string }[] } = await res.json();
-      for (const m of data.measures) {
-        onAdd(m.description, []);
-      }
+      // Find the next group number based on existing measures
+      const existingGroups = measures
+        .map((m) => {
+          const match = m.ref?.match(/^M(\d+)\./);
+          return match ? parseInt(match[1], 10) : 0;
+        })
+        .filter((n) => n > 0);
+      const groupNum =
+        existingGroups.length > 0 ? Math.max(...existingGroups) + 1 : 1;
+      data.measures.forEach((m, i) => {
+        const photo: MeasurePhoto = {
+          id: crypto.randomUUID(),
+          file_name: file.name,
+          data_url: dataUrl,
+        };
+        onAdd(m.description, [], [photo], `M-${groupNum}.${i}`);
+      });
     } catch (err) {
       console.error("Measure extraction error:", err);
     } finally {
@@ -219,14 +262,35 @@ export default function MeasuresSection({
     <div>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-slate-400"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
           Measures in Place
           {measures.length > 0 && (
-            <span className="text-xs font-normal text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">{measures.length}</span>
+            <span className="text-xs font-normal text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">
+              {measures.length}
+            </span>
           )}
         </h2>
         <div className="flex items-center gap-2">
-          <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageExtract} />
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleImageExtract}
+          />
           <button
             onClick={() => imageInputRef.current?.click()}
             disabled={extracting}
@@ -234,12 +298,45 @@ export default function MeasuresSection({
           >
             {extracting ? (
               <>
-                <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                <svg
+                  className="animate-spin h-4 w-4"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
+                </svg>
                 Extracting...
               </>
             ) : (
               <>
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                </svg>
                 From image
               </>
             )}
@@ -260,8 +357,15 @@ export default function MeasuresSection({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80">
-                <th className="px-5 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Description and Locations</th>
-                <th className="px-5 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-48">Photographs</th>
+                <th className="px-5 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-16">
+                  Ref
+                </th>
+                <th className="px-5 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                  Description and Locations
+                </th>
+                <th className="px-5 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-48">
+                  Photographs
+                </th>
                 <th className="px-5 py-3 w-8"></th>
               </tr>
             </thead>
@@ -287,7 +391,9 @@ export default function MeasuresSection({
           onSubmit={handleAdd}
           className="bg-white border border-slate-200 rounded-lg p-5 mb-4"
         >
-          <h3 className="text-sm font-semibold text-slate-900 mb-3">New Measure</h3>
+          <h3 className="text-sm font-semibold text-slate-900 mb-3">
+            New Measure
+          </h3>
           <div className="mb-4">
             <label className="block text-xs font-medium text-slate-700 mb-1">
               Description and Location <span className="text-red-500">*</span>
@@ -302,7 +408,9 @@ export default function MeasuresSection({
           </div>
           {photos.length > 0 && (
             <div className="mb-4">
-              <label className="block text-xs font-medium text-slate-700 mb-2">Link Photographs</label>
+              <label className="block text-xs font-medium text-slate-700 mb-2">
+                Link Photographs
+              </label>
               <div className="flex flex-wrap gap-2">
                 {photos.map((p) => (
                   <button
@@ -316,7 +424,11 @@ export default function MeasuresSection({
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.data_url} alt="" className="w-6 h-6 object-cover rounded" />
+                    <img
+                      src={p.data_url}
+                      alt=""
+                      className="w-6 h-6 object-cover rounded"
+                    />
                     {p.file_name}
                   </button>
                 ))}
@@ -333,7 +445,11 @@ export default function MeasuresSection({
             </button>
             <button
               type="button"
-              onClick={() => { setShowForm(false); setDescription(""); setSelectedPhotoIds([]); }}
+              onClick={() => {
+                setShowForm(false);
+                setDescription("");
+                setSelectedPhotoIds([]);
+              }}
               className="border border-slate-300 text-slate-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
             >
               Cancel
@@ -344,8 +460,12 @@ export default function MeasuresSection({
 
       {!showForm && measures.length === 0 && (
         <div className="bg-white border border-dashed border-slate-300 rounded-lg p-8 text-center mb-4">
-          <p className="text-slate-600 text-sm font-medium">No measures recorded yet</p>
-          <p className="text-slate-400 text-xs mt-1">Add fire detection, suppression, and escape measures</p>
+          <p className="text-slate-600 text-sm font-medium">
+            No measures recorded yet
+          </p>
+          <p className="text-slate-400 text-xs mt-1">
+            Add fire detection, suppression, and escape measures
+          </p>
         </div>
       )}
     </div>
