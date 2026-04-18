@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Measure, MeasurePhoto, Photo } from "@/lib/types";
+import { Measure, MeasurePhoto, Photo, Premises } from "@/lib/types";
 
 function MeasureRow({
   measure,
@@ -138,6 +138,7 @@ function MeasureRow({
 export default function MeasuresSection({
   measures,
   photos,
+  premises,
   onAdd,
   onUpdate,
   onAddPhoto,
@@ -146,6 +147,7 @@ export default function MeasuresSection({
 }: {
   measures: Measure[];
   photos: Photo[];
+  premises: Premises;
   onAdd: (description: string, photo_ids: string[]) => void;
   onUpdate: (id: string, fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>) => void;
   onAddPhoto: (measureId: string, photo: MeasurePhoto) => void;
@@ -155,6 +157,8 @@ export default function MeasuresSection({
   const [showForm, setShowForm] = useState(false);
   const [description, setDescription] = useState("");
   const [selectedPhotoIds, setSelectedPhotoIds] = useState<string[]>([]);
+  const [extracting, setExtracting] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -170,6 +174,45 @@ export default function MeasuresSection({
     );
   }
 
+  async function handleImageExtract(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+
+    const dataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsDataURL(file);
+    });
+
+    setExtracting(true);
+    try {
+      const res = await fetch("/api/extract-from-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          data_url: dataUrl,
+          premises: {
+            name: premises.name,
+            address: premises.address,
+            use: premises.use,
+            responsible_person: premises.responsible_person,
+          },
+          extract: "measures",
+        }),
+      });
+      if (!res.ok) throw new Error("Extraction failed");
+      const data: { measures: { description: string }[] } = await res.json();
+      for (const m of data.measures) {
+        onAdd(m.description, []);
+      }
+    } catch (err) {
+      console.error("Measure extraction error:", err);
+    } finally {
+      setExtracting(false);
+    }
+  }
+
   const photoMap = new Map(photos.map((p) => [p.id, p]));
 
   return (
@@ -182,14 +225,34 @@ export default function MeasuresSection({
             <span className="text-xs font-normal text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">{measures.length}</span>
           )}
         </h2>
-        {!showForm && (
+        <div className="flex items-center gap-2">
+          <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageExtract} />
           <button
-            onClick={() => setShowForm(true)}
-            className="bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
+            onClick={() => imageInputRef.current?.click()}
+            disabled={extracting}
+            className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
           >
-            Add measure
+            {extracting ? (
+              <>
+                <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                Extracting...
+              </>
+            ) : (
+              <>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                From image
+              </>
+            )}
           </button>
-        )}
+          {!showForm && (
+            <button
+              onClick={() => setShowForm(true)}
+              className="bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
+            >
+              Add measure
+            </button>
+          )}
+        </div>
       </div>
 
       {measures.length > 0 && (

@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/context";
-import { PhotoAnalysis } from "@/lib/types";
 import PhotoThumbnail from "@/components/PhotoThumbnail";
 import PremisesSummary from "@/components/PremisesSummary";
 
@@ -13,13 +12,10 @@ export default function PhotosPage() {
     currentPremises,
     currentJob,
     addPhoto,
-    setAnalysisForPhoto,
-    setStatus,
     updateLocationHint,
     removePhoto,
   } = useApp();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [extracting, setExtracting] = useState(false);
 
   useEffect(() => {
     if (!currentPremises || !currentJob) {
@@ -49,58 +45,6 @@ export default function PhotosPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  async function handleGenerate() {
-    if (!currentJob || !currentPremises || currentJob.photos.length === 0) return;
-    setExtracting(true);
-    setStatus("extracting");
-
-    const photosToAnalyse = currentJob.photos.filter((p) => !p.analysis);
-    const BATCH_SIZE = 3;
-
-    for (let i = 0; i < photosToAnalyse.length; i += BATCH_SIZE) {
-      const batch = photosToAnalyse.slice(i, i + BATCH_SIZE);
-      await Promise.all(
-        batch.map(async (photo) => {
-          try {
-            const res = await fetch("/api/analyse-photo", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                data_url: photo.data_url,
-                location_hint: photo.location_hint,
-                premises: {
-                  name: currentPremises.name,
-                  address: currentPremises.address,
-                  use: currentPremises.use,
-                  responsible_person: currentPremises.responsible_person,
-                },
-              }),
-            });
-
-            if (!res.ok) {
-              const data = await res.json();
-              setAnalysisForPhoto(photo.id, null, data.error || "Request failed");
-              return;
-            }
-
-            const analysis: PhotoAnalysis = await res.json();
-            setAnalysisForPhoto(photo.id, analysis, null);
-          } catch (err) {
-            setAnalysisForPhoto(
-              photo.id,
-              null,
-              err instanceof Error ? err.message : "Unknown error"
-            );
-          }
-        })
-      );
-    }
-
-    setStatus("ready");
-    setExtracting(false);
-    router.push("/job/report");
-  }
-
   return (
     <main className="w-full max-w-7xl mx-auto px-8 py-8">
       <h1 className="text-xl font-semibold text-slate-900 mb-4">
@@ -119,7 +63,6 @@ export default function PhotosPage() {
           accept="image/*"
           multiple
           onChange={handleFileChange}
-          disabled={extracting}
           className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
         />
       </div>
@@ -138,16 +81,6 @@ export default function PhotosPage() {
           ))}
         </div>
       )}
-
-      <div className="mt-8">
-        <button
-          onClick={handleGenerate}
-          disabled={currentJob.photos.length === 0 || extracting}
-          className="bg-slate-800 text-white px-6 py-2.5 rounded-md text-sm font-medium hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-        >
-          {extracting ? "Analysing photos..." : "Generate report"}
-        </button>
-      </div>
     </main>
   );
 }

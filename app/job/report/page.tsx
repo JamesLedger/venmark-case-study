@@ -12,7 +12,7 @@ export default function ReportPage() {
   const { currentPremises, currentJob } = useApp();
 
   useEffect(() => {
-    if (!currentPremises || !currentJob || currentJob.status !== "ready") {
+    if (!currentPremises || !currentJob) {
       router.replace("/");
     }
   }, [currentPremises, currentJob, router]);

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { CATEGORIES, Finding } from "@/lib/types";
+import { useRef, useState } from "react";
+import { CATEGORIES, Finding, Premises } from "@/lib/types";
 import { riskOverall, riskColor, riskLabel } from "@/lib/risk";
 
 function nextFindingId(
@@ -114,15 +114,19 @@ function HazardRow({
 
 export default function HazardsSection({
   findings,
+  premises,
   onAdd,
   onDelete,
 }: {
   findings: Finding[];
+  premises: Premises;
   onAdd: (finding: Finding) => void;
   onDelete: (id: string) => void;
 }) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm());
+  const [extracting, setExtracting] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   function update<K extends keyof FormState>(field: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -151,6 +155,48 @@ export default function HazardsSection({
     setShowForm(false);
   }
 
+  async function handleImageExtract(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+
+    const dataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsDataURL(file);
+    });
+
+    setExtracting(true);
+    try {
+      const res = await fetch("/api/extract-from-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          data_url: dataUrl,
+          premises: {
+            name: premises.name,
+            address: premises.address,
+            use: premises.use,
+            responsible_person: premises.responsible_person,
+          },
+          extract: "hazards",
+        }),
+      });
+      if (!res.ok) throw new Error("Extraction failed");
+      const data: { findings: Omit<Finding, "id">[] } = await res.json();
+      for (const f of data.findings) {
+        onAdd({
+          ...f,
+          id: nextFindingId(f.category, findings),
+        });
+      }
+    } catch (err) {
+      console.error("Hazard extraction error:", err);
+    } finally {
+      setExtracting(false);
+    }
+  }
+
   const formValid =
     form.hazard_description.trim() !== "" &&
     form.persons_affected.trim() !== "" &&
@@ -168,14 +214,34 @@ export default function HazardsSection({
             </span>
           )}
         </h2>
-        {!showForm && (
+        <div className="flex items-center gap-2">
+          <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageExtract} />
           <button
-            onClick={() => setShowForm(true)}
-            className="bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
+            onClick={() => imageInputRef.current?.click()}
+            disabled={extracting}
+            className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
           >
-            Add hazard
+            {extracting ? (
+              <>
+                <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                Extracting...
+              </>
+            ) : (
+              <>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                From image
+              </>
+            )}
           </button>
-        )}
+          {!showForm && (
+            <button
+              onClick={() => setShowForm(true)}
+              className="bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
+            >
+              Add hazard
+            </button>
+          )}
+        </div>
       </div>
 
       {findings.length > 0 ? (
