@@ -1,27 +1,33 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/lib/context";
 import PhotoThumbnail from "@/components/PhotoThumbnail";
 import PremisesSummary from "@/components/PremisesSummary";
 
 export default function PhotosPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     currentPremises,
     currentJob,
+    selectJobById,
     addPhoto,
     updateLocationHint,
     removePhoto,
   } = useApp();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const paramId = searchParams.get("id");
+
   useEffect(() => {
-    if (!currentPremises || !currentJob) {
+    if (paramId) {
+      selectJobById(paramId);
+    } else if (!currentPremises || !currentJob) {
       router.replace("/");
     }
-  }, [currentPremises, currentJob, router]);
+  }, [paramId, selectJobById, currentPremises, currentJob, router]);
 
   if (!currentPremises || !currentJob) return null;
 

@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/lib/context";
 import {
   Finding,
   PhotoAnalysis,
-  Premises,
   JOB_TYPE_LABELS,
   WORKFLOW_STATUS_LABELS,
   WORKFLOW_STATUS_COLORS,
@@ -18,9 +17,11 @@ import HazardsSection from "@/components/HazardsSection";
 
 export default function JobPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     currentPremises,
     currentJob,
+    selectJobById,
     addFinding,
     deleteFinding,
     setWorkflowStatus,
@@ -34,13 +35,17 @@ export default function JobPage() {
     setStatus,
   } = useApp();
 
+  const paramId = searchParams.get("id");
+
   const [extracting, setExtracting] = useState(false);
 
   useEffect(() => {
-    if (!currentPremises || !currentJob) {
+    if (paramId) {
+      selectJobById(paramId);
+    } else if (!currentJob) {
       router.replace("/");
     }
-  }, [currentPremises, currentJob, router]);
+  }, [paramId, selectJobById, currentJob, router]);
 
   if (!currentPremises || !currentJob) return null;
 
@@ -133,7 +138,7 @@ export default function JobPage() {
         </div>
         <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center gap-3">
           <button
-            onClick={() => router.push("/job/photos")}
+            onClick={() => router.push(`/project/job/photos?id=${currentJob.id}`)}
             className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 text-sm font-medium transition-colors"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
@@ -162,7 +167,7 @@ export default function JobPage() {
           )}
           <div className="ml-auto">
             <button
-              onClick={() => router.push("/job/report")}
+              onClick={() => router.push(`/project/job/report?id=${currentJob.id}`)}
               className="inline-flex items-center gap-1.5 bg-slate-800 text-white px-4 py-1.5 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>

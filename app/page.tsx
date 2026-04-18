@@ -10,7 +10,7 @@ export default function PremisesListPage() {
 
   function handleSelect(premises: Premises) {
     selectPremises(premises.id);
-    router.push("/premises/jobs");
+    router.push(`/project/jobs?id=${premises.id}`);
   }
 
   return (
@@ -23,7 +23,7 @@ export default function PremisesListPage() {
           </p>
         </div>
         <button
-          onClick={() => router.push("/premises/new")}
+          onClick={() => router.push("/project/new")}
           className="bg-slate-800 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
         >
           + New premises

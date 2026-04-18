@@ -186,7 +186,7 @@ export default function MeasuresSection({
   const [showForm, setShowForm] = useState(false);
   const [description, setDescription] = useState("");
   const [selectedPhotoIds, setSelectedPhotoIds] = useState<string[]>([]);
-  const [extracting, setExtracting] = useState(false);
+  const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string; dataUrl: string }[]>([]);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   function handleAdd(e: React.FormEvent) {
@@ -203,20 +203,19 @@ export default function MeasuresSection({
     );
   }
 
-  async function handleImageExtract(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleImageExtract(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = "";
 
-    const dataUrl = await new Promise<string>((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.readAsDataURL(file);
-    });
+    const pendingId = crypto.randomUUID();
 
-    setExtracting(true);
-    try {
-      const res = await fetch("/api/extract-from-image", {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      setPendingExtractions((prev) => [...prev, { id: pendingId, fileName: file.name, dataUrl }]);
+
+      fetch("/api/extract-from-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -229,31 +228,35 @@ export default function MeasuresSection({
           },
           extract: "measures",
         }),
-      });
-      if (!res.ok) throw new Error("Extraction failed");
-      const data: { measures: { description: string }[] } = await res.json();
-      // Find the next group number based on existing measures
-      const existingGroups = measures
-        .map((m) => {
-          const match = m.ref?.match(/^M(\d+)\./);
-          return match ? parseInt(match[1], 10) : 0;
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error("Extraction failed");
+          return res.json();
         })
-        .filter((n) => n > 0);
-      const groupNum =
-        existingGroups.length > 0 ? Math.max(...existingGroups) + 1 : 1;
-      data.measures.forEach((m, i) => {
-        const photo: MeasurePhoto = {
-          id: crypto.randomUUID(),
-          file_name: file.name,
-          data_url: dataUrl,
-        };
-        onAdd(m.description, [], [photo], `M-${groupNum}.${i}`);
-      });
-    } catch (err) {
-      console.error("Measure extraction error:", err);
-    } finally {
-      setExtracting(false);
-    }
+        .then((data: { measures: { description: string }[] }) => {
+          const existingGroups = measures
+            .map((m) => {
+              const match = m.ref?.match(/^M-?(\d+)\./);
+              return match ? parseInt(match[1], 10) : 0;
+            })
+            .filter((n) => n > 0);
+          const groupNum =
+            existingGroups.length > 0 ? Math.max(...existingGroups) + 1 : 1;
+          data.measures.forEach((m, i) => {
+            const photo: MeasurePhoto = {
+              id: crypto.randomUUID(),
+              file_name: file.name,
+              data_url: dataUrl,
+            };
+            onAdd(m.description, [], [photo], `M-${groupNum}.${i}`);
+          });
+        })
+        .catch((err) => console.error("Measure extraction error:", err))
+        .finally(() => {
+          setPendingExtractions((prev) => prev.filter((p) => p.id !== pendingId));
+        });
+    };
+    reader.readAsDataURL(file);
   }
 
   const photoMap = new Map(photos.map((p) => [p.id, p]));
@@ -293,53 +296,24 @@ export default function MeasuresSection({
           />
           <button
             onClick={() => imageInputRef.current?.click()}
-            disabled={extracting}
-            className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+            className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors inline-flex items-center gap-1.5"
           >
-            {extracting ? (
-              <>
-                <svg
-                  className="animate-spin h-4 w-4"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-                Extracting...
-              </>
-            ) : (
-              <>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                  <circle cx="9" cy="9" r="2" />
-                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                </svg>
-                From image
-              </>
-            )}
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+            From image
           </button>
           {!showForm && (
             <button
@@ -352,7 +326,7 @@ export default function MeasuresSection({
         </div>
       </div>
 
-      {measures.length > 0 && (
+      {(measures.length > 0 || pendingExtractions.length > 0) && (
         <div className="bg-white border border-slate-200 rounded-lg overflow-hidden mb-4 shadow-sm">
           <table className="w-full text-sm">
             <thead>
@@ -380,6 +354,25 @@ export default function MeasuresSection({
                   onRemovePhoto={onRemovePhoto}
                   onDelete={onDelete}
                 />
+              ))}
+              {pendingExtractions.map((p) => (
+                <tr key={p.id} className="border-b border-slate-100 last:border-0 align-top">
+                  <td className="px-4 py-3">
+                    <div className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-slate-600 animate-spin" />
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="text-sm text-slate-400 italic">Extracting measures from image...</span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={p.dataUrl}
+                      alt={p.fileName}
+                      className="w-14 h-10 object-cover rounded border border-slate-200 opacity-50"
+                    />
+                  </td>
+                  <td className="px-4 py-3"></td>
+                </tr>
               ))}
             </tbody>
           </table>

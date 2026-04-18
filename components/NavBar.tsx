@@ -16,26 +16,26 @@ export default function NavBar() {
   if (pathname !== "/" && currentPremises) {
     crumbs.push({
       label: currentPremises.name,
-      href: "/premises/jobs",
+      href: `/project/jobs?id=${currentPremises.id}`,
     });
   }
 
-  if (pathname === "/premises/new") {
-    crumbs.push({ label: "New Premises", href: "/premises/new" });
+  if (pathname === "/project/new") {
+    crumbs.push({ label: "New Premises", href: "/project/new" });
   }
 
-  if (pathname.startsWith("/job") && currentJob) {
-    if (pathname === "/job/new") {
-      crumbs.push({ label: "New Job", href: "/job/new" });
+  if (pathname.startsWith("/project/job") && currentJob) {
+    if (pathname === "/project/job/new") {
+      crumbs.push({ label: "New Job", href: `/project/job/new?projectId=${currentPremises?.id}` });
     } else {
       crumbs.push({
         label: `${JOB_TYPE_LABELS[currentJob.type]} Assessment`,
-        href: "/job",
+        href: `/project/job/overview?id=${currentJob.id}`,
       });
-      if (pathname === "/job/photos") {
-        crumbs.push({ label: "Photos", href: "/job/photos" });
-      } else if (pathname === "/job/report") {
-        crumbs.push({ label: "Report", href: "/job/report" });
+      if (pathname === "/project/job/photos") {
+        crumbs.push({ label: "Photos", href: `/project/job/photos?id=${currentJob.id}` });
+      } else if (pathname === "/project/job/report") {
+        crumbs.push({ label: "Report", href: `/project/job/report?id=${currentJob.id}` });
       }
     }
   }

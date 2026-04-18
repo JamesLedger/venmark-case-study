@@ -24,8 +24,8 @@ export default function NewPremisesPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!allFilled) return;
-    createPremises(form);
-    router.push("/premises/jobs");
+    const id = createPremises(form);
+    router.push(`/project/jobs?id=${id}`);
   }
 
   const fields: { key: keyof typeof form; label: string }[] = [

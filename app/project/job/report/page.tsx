@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/lib/context";
 import { CATEGORIES, Finding } from "@/lib/types";
 import FindingsTable from "@/components/FindingsTable";
@@ -9,24 +9,27 @@ import CompletenessCheck from "@/components/CompletenessCheck";
 
 export default function ReportPage() {
   const router = useRouter();
-  const { currentPremises, currentJob } = useApp();
+  const searchParams = useSearchParams();
+  const { currentPremises, currentJob, selectJobById } = useApp();
+
+  const paramId = searchParams.get("id");
 
   useEffect(() => {
-    if (!currentPremises || !currentJob) {
+    if (paramId) {
+      selectJobById(paramId);
+    } else if (!currentPremises || !currentJob) {
       router.replace("/");
     }
-  }, [currentPremises, currentJob, router]);
+  }, [paramId, selectJobById, currentPremises, currentJob, router]);
 
   const findingsByCategory = useMemo(() => {
     const map = new Map<string, Finding[]>();
     if (!currentJob) return map;
-    // Manual findings first
     for (const finding of currentJob.findings) {
       const existing = map.get(finding.category) || [];
       existing.push(finding);
       map.set(finding.category, existing);
     }
-    // Then photo-extracted findings
     for (const photo of currentJob.photos) {
       if (!photo.analysis) continue;
       for (const finding of photo.analysis.findings) {
@@ -41,11 +44,9 @@ export default function ReportPage() {
   const coveredCategories = useMemo(() => {
     const set = new Set<string>();
     if (!currentJob) return set;
-    // Categories from manual findings
     for (const finding of currentJob.findings) {
       set.add(finding.category);
     }
-    // Categories from photo analysis
     for (const photo of currentJob.photos) {
       if (!photo.analysis) continue;
       for (const cat of photo.analysis.categories_addressed) {
@@ -81,7 +82,7 @@ export default function ReportPage() {
           Print / Save as PDF
         </button>
         <button
-          onClick={() => router.push("/job/photos")}
+          onClick={() => router.push(`/project/job/photos?id=${currentJob.id}`)}
           className="border border-slate-300 text-slate-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
         >
           Back to Photos

@@ -155,7 +155,7 @@ export default function HazardsSection({
 }) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm());
-  const [extracting, setExtracting] = useState(false);
+  const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string }[]>([]);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   function update<K extends keyof FormState>(field: K, value: FormState[K]) {
@@ -193,20 +193,19 @@ export default function HazardsSection({
     setShowForm(false);
   }
 
-  async function handleImageExtract(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleImageExtract(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = "";
 
-    const dataUrl = await new Promise<string>((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.readAsDataURL(file);
-    });
+    const pendingId = crypto.randomUUID();
 
-    setExtracting(true);
-    try {
-      const res = await fetch("/api/extract-from-image", {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      setPendingExtractions((prev) => [...prev, { id: pendingId, fileName: file.name }]);
+
+      fetch("/api/extract-from-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -219,21 +218,26 @@ export default function HazardsSection({
           },
           extract: "hazards",
         }),
-      });
-      if (!res.ok) throw new Error("Extraction failed");
-      const data: { findings: Omit<Finding, "id">[] } = await res.json();
-      const groupNum = nextGroupRef(findings);
-      data.findings.forEach((f, i) => {
-        onAdd({
-          ...f,
-          id: `H${groupNum}.${i}`,
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error("Extraction failed");
+          return res.json();
+        })
+        .then((data: { findings: Omit<Finding, "id">[] }) => {
+          const groupNum = nextGroupRef(findings);
+          data.findings.forEach((f, i) => {
+            onAdd({
+              ...f,
+              id: `H-${groupNum}.${i}`,
+            });
+          });
+        })
+        .catch((err) => console.error("Hazard extraction error:", err))
+        .finally(() => {
+          setPendingExtractions((prev) => prev.filter((p) => p.id !== pendingId));
         });
-      });
-    } catch (err) {
-      console.error("Hazard extraction error:", err);
-    } finally {
-      setExtracting(false);
-    }
+    };
+    reader.readAsDataURL(file);
   }
 
   const formValid =
@@ -278,53 +282,24 @@ export default function HazardsSection({
           />
           <button
             onClick={() => imageInputRef.current?.click()}
-            disabled={extracting}
-            className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+            className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors inline-flex items-center gap-1.5"
           >
-            {extracting ? (
-              <>
-                <svg
-                  className="animate-spin h-4 w-4"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                  />
-                </svg>
-                Extracting...
-              </>
-            ) : (
-              <>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                  <circle cx="9" cy="9" r="2" />
-                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                </svg>
-                From image
-              </>
-            )}
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+            From image
           </button>
           {!showForm && (
             <button
@@ -337,7 +312,7 @@ export default function HazardsSection({
         </div>
       </div>
 
-      {findings.length > 0 ? (
+      {(findings.length > 0 || pendingExtractions.length > 0) ? (
         <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto mb-6 shadow-sm">
           <table className="w-full text-sm">
             <thead>
@@ -376,6 +351,17 @@ export default function HazardsSection({
                   finding={f}
                   onDelete={() => onDelete(f.id)}
                 />
+              ))}
+              {pendingExtractions.map((p) => (
+                <tr key={p.id} className="border-b border-slate-100 last:border-0 align-top">
+                  <td className="px-3 py-2">
+                    <div className="w-5 h-5 rounded-full border-2 border-slate-300 border-t-slate-600 animate-spin" />
+                  </td>
+                  <td colSpan={7} className="px-3 py-2">
+                    <span className="text-sm text-slate-400 italic">Extracting hazards from {p.fileName}...</span>
+                  </td>
+                  <td className="px-3 py-2"></td>
+                </tr>
               ))}
             </tbody>
           </table>

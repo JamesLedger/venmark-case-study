@@ -32,6 +32,7 @@ type AppContextType = {
   // Job actions
   createJob: (input: JobInput) => string;
   selectJob: (id: string) => void;
+  selectJobById: (jobId: string) => void;
   deleteJob: (id: string) => void;
   setWorkflowStatus: (jobId: string, status: WorkflowStatus) => void;
   updateJobDetails: (fields: Partial<JobDetails>) => void;
@@ -166,6 +167,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCurrentJobId(id);
   }, []);
 
+  const selectJobById = useCallback((jobId: string) => {
+    for (const p of premisesList) {
+      if (p.jobs.some((j) => j.id === jobId)) {
+        setCurrentPremisesId(p.id);
+        setCurrentJobId(jobId);
+        return;
+      }
+    }
+  }, [premisesList]);
+
   const deleteJob = useCallback(
     (id: string) => {
       setPremisesList((prev) =>
@@ -231,7 +242,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (description: string, photo_ids: string[], photos: MeasurePhoto[] = [], ref?: string) => {
       const id = crypto.randomUUID();
       updateCurrentJob((j) => {
-        const measureRef = ref ?? `M${j.measures.length + 1}.0`;
+        const measureRef = ref ?? `M-${j.measures.length + 1}.0`;
         return {
           ...j,
           measures: [...j.measures, { id, ref: measureRef, description, photo_ids, photos }],
@@ -368,6 +379,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updatePremises,
         createJob,
         selectJob,
+        selectJobById,
         deleteJob,
         setWorkflowStatus,
         updateJobDetails,

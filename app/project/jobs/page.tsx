@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/lib/context";
 import {
   Job,
@@ -12,25 +12,31 @@ import {
 } from "@/lib/types";
 import PremisesSummary from "@/components/PremisesSummary";
 
-function destinationFor(_job: Job) {
-  return "/job";
-}
-
 export default function PremisesJobsPage() {
   const router = useRouter();
-  const { currentPremises, selectJob, deleteJob, setWorkflowStatus } = useApp();
+  const searchParams = useSearchParams();
+  const { premisesList, currentPremises, selectPremises, selectJob, deleteJob, setWorkflowStatus } = useApp();
+
+  const paramId = searchParams.get("id");
 
   useEffect(() => {
-    if (!currentPremises) {
+    if (paramId) {
+      const exists = premisesList.some((p) => p.id === paramId);
+      if (exists) {
+        selectPremises(paramId);
+      } else {
+        router.replace("/");
+      }
+    } else if (!currentPremises) {
       router.replace("/");
     }
-  }, [currentPremises, router]);
+  }, [paramId, premisesList, currentPremises, selectPremises, router]);
 
   if (!currentPremises) return null;
 
   function handleSelectJob(job: Job) {
     selectJob(job.id);
-    router.push(destinationFor(job));
+    router.push(`/project/job/overview?id=${job.id}`);
   }
 
   return (
@@ -40,7 +46,7 @@ export default function PremisesJobsPage() {
       <div className="flex items-center justify-between mt-8 mb-4">
         <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
         <button
-          onClick={() => router.push("/job/new")}
+          onClick={() => router.push(`/project/job/new?projectId=${currentPremises.id}`)}
           className="bg-slate-800 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
         >
           + New job

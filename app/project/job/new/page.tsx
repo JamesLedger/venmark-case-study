@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/lib/context";
 import { JobType, JOB_TYPE_LABELS } from "@/lib/types";
 import PremisesSummary from "@/components/PremisesSummary";
 
 export default function NewJobPage() {
   const router = useRouter();
-  const { currentPremises, createJob } = useApp();
+  const searchParams = useSearchParams();
+  const { premisesList, currentPremises, selectPremises, createJob } = useApp();
+
+  const projectId = searchParams.get("projectId");
 
   const today = new Date().toISOString().split("T")[0];
 
@@ -19,17 +22,24 @@ export default function NewJobPage() {
   });
 
   useEffect(() => {
-    if (!currentPremises) {
+    if (projectId) {
+      const exists = premisesList.some((p) => p.id === projectId);
+      if (exists) {
+        selectPremises(projectId);
+      } else {
+        router.replace("/");
+      }
+    } else if (!currentPremises) {
       router.replace("/");
     }
-  }, [currentPremises, router]);
+  }, [projectId, premisesList, currentPremises, selectPremises, router]);
 
   if (!currentPremises) return null;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    createJob(form);
-    router.push("/job");
+    const jobId = createJob(form);
+    router.push(`/project/job/overview?id=${jobId}`);
   }
 
   return (
