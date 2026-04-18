@@ -41,7 +41,7 @@ export default function NewPremisesPage() {
         onSubmit={handleSubmit}
         className="bg-white rounded-lg shadow-sm border border-slate-200 p-8 max-w-lg w-full"
       >
-        <h1 className="text-xl font-semibold text-slate-900 mb-6">
+        <h1 className="text-lg font-semibold text-slate-900 mb-6">
           New Premises
         </h1>
         <div className="space-y-4">

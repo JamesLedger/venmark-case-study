@@ -10,7 +10,6 @@ import {
   Measure,
   MeasurePhoto,
   Photo,
-  RiskRating,
   JOB_TYPE_LABELS,
   WORKFLOW_STATUS_LABELS,
   WORKFLOW_STATUS_COLORS,
@@ -195,10 +194,11 @@ function MeasuresSection({
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           Measures in Place
           {measures.length > 0 && (
-            <span className="ml-2 text-sm font-normal text-slate-500">({measures.length})</span>
+            <span className="text-xs font-normal text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">{measures.length}</span>
           )}
         </h2>
         {!showForm && (
@@ -213,13 +213,13 @@ function MeasuresSection({
 
       {/* Existing measures */}
       {measures.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden mb-4">
+        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden mb-4 shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50">
-                <th className="px-4 py-2.5 text-left font-medium text-slate-600">Description and Locations</th>
-                <th className="px-4 py-2.5 text-left font-medium text-slate-600 w-48">Photographs</th>
-                <th className="px-4 py-2.5 w-8"></th>
+              <tr className="border-b border-slate-200 bg-slate-50/80">
+                <th className="px-5 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Description and Locations</th>
+                <th className="px-5 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-48">Photographs</th>
+                <th className="px-5 py-3 w-8"></th>
               </tr>
             </thead>
             <tbody>
@@ -301,8 +301,9 @@ function MeasuresSection({
       )}
 
       {!showForm && measures.length === 0 && (
-        <div className="bg-white border border-slate-200 rounded-lg p-10 text-center mb-4">
-          <p className="text-slate-500 text-sm">No measures recorded yet.</p>
+        <div className="bg-white border border-dashed border-slate-300 rounded-lg p-8 text-center mb-4">
+          <p className="text-slate-600 text-sm font-medium">No measures recorded yet</p>
+          <p className="text-slate-400 text-xs mt-1">Add fire detection, suppression, and escape measures</p>
         </div>
       )}
     </div>
@@ -604,62 +605,73 @@ export default function JobPage() {
     form.recommendations.trim() !== "";
 
   return (
-    <main className="max-w-5xl mx-auto px-6 py-8">
+    <main className="w-full max-w-7xl mx-auto px-8 py-8">
       {/* Job header */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5 mb-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs text-slate-500 mb-0.5">{currentPremises.name} — {currentPremises.address}</p>
-            <h1 className="text-lg font-semibold text-slate-900">
-              {JOB_TYPE_LABELS[currentJob.type]} Assessment
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              {currentJob.assessment_date} · {currentJob.assessor_name}
-            </p>
+      <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden mb-8">
+        <div className="px-6 py-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <h1 className="text-lg font-semibold text-slate-900">
+                {JOB_TYPE_LABELS[currentJob.type]} Assessment
+              </h1>
+              <div className="flex items-center gap-3 mt-1.5 text-sm text-slate-500">
+                <span className="tabular-nums">{currentJob.assessment_date}</span>
+                <span className="text-slate-300">|</span>
+                <span>{currentJob.assessor_name}</span>
+              </div>
+            </div>
+            <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 ${WORKFLOW_STATUS_COLORS[currentJob.workflow_status]}`}>
+              <select
+                value={currentJob.workflow_status}
+                onChange={(e) => setWorkflowStatus(currentJob.id, e.target.value as WorkflowStatus)}
+                className="bg-transparent text-xs font-medium cursor-pointer focus:outline-none"
+              >
+                {(Object.keys(WORKFLOW_STATUS_LABELS) as WorkflowStatus[]).map((s) => (
+                  <option key={s} value={s}>{WORKFLOW_STATUS_LABELS[s]}</option>
+                ))}
+              </select>
+            </span>
           </div>
-          <span className={`inline-flex items-center rounded px-1 ${WORKFLOW_STATUS_COLORS[currentJob.workflow_status]}`}>
-            <select
-              value={currentJob.workflow_status}
-              onChange={(e) => setWorkflowStatus(currentJob.id, e.target.value as WorkflowStatus)}
-              className="bg-transparent text-xs font-medium py-0.5 pr-1 cursor-pointer focus:outline-none"
-            >
-              {(Object.keys(WORKFLOW_STATUS_LABELS) as WorkflowStatus[]).map((s) => (
-                <option key={s} value={s}>{WORKFLOW_STATUS_LABELS[s]}</option>
-              ))}
-            </select>
-          </span>
         </div>
-        <div className="mt-4 flex gap-3">
+        <div className="px-6 py-3 bg-slate-50 border-t border-slate-100 flex gap-3">
           <button
             onClick={() => router.push("/job/photos")}
-            className="border border-slate-300 text-slate-700 px-4 py-1.5 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
+            className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 text-sm font-medium transition-colors"
           >
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
             Photos ({currentJob.photos.length})
           </button>
           {currentJob.status === "ready" && (
-            <button
-              onClick={() => router.push("/job/report")}
-              className="border border-slate-300 text-slate-700 px-4 py-1.5 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
-            >
-              View report
-            </button>
+            <>
+              <span className="text-slate-300">|</span>
+              <button
+                onClick={() => router.push("/job/report")}
+                className="inline-flex items-center gap-1.5 text-slate-600 hover:text-slate-900 text-sm font-medium transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                View report
+              </button>
+            </>
           )}
         </div>
       </div>
 
       {/* Assessment Details */}
-      <details className="bg-white border border-slate-200 rounded-lg mb-6 group">
-        <summary className="px-5 py-3.5 text-sm font-semibold text-slate-900 cursor-pointer select-none list-none flex items-center justify-between">
-          Assessment Details
-          <span className="text-slate-400 text-xs group-open:rotate-180 transition-transform">▼</span>
+      <details className="bg-white border border-slate-200 rounded-lg shadow-sm mb-8 group">
+        <summary className="px-6 py-4 text-sm font-semibold text-slate-900 cursor-pointer select-none list-none flex items-center justify-between">
+          <span className="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Assessment Details
+          </span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400 group-open:rotate-180 transition-transform"><polyline points="6 9 12 15 18 9"/></svg>
         </summary>
-        <div className="px-5 pb-5 border-t border-slate-100">
+        <div className="px-6 pb-6 border-t border-slate-100">
           <DetailsForm details={currentJob.details} onChange={updateJobDetails} />
         </div>
       </details>
 
       {/* Measures in Place */}
-      <div className="mb-6">
+      <div className="mb-8">
         <MeasuresSection
           measures={currentJob.measures}
           photos={currentJob.photos}
@@ -673,11 +685,12 @@ export default function JobPage() {
 
       {/* Hazards section */}
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-semibold text-slate-900">
+        <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           Hazards
           {allFindings.length > 0 && (
-            <span className="ml-2 text-sm font-normal text-slate-500">
-              ({allFindings.length})
+            <span className="text-xs font-normal text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">
+              {allFindings.length}
             </span>
           )}
         </h2>
@@ -693,19 +706,19 @@ export default function JobPage() {
 
       {/* Hazards table */}
       {allFindings.length > 0 ? (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto mb-6">
-          <table className="w-full text-sm min-w-[900px]">
+        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto mb-6 shadow-sm">
+          <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50">
-                <th className="px-3 py-2 text-left font-medium text-slate-600 whitespace-nowrap">Ref</th>
-                <th className="px-3 py-2 text-left font-medium text-slate-600">Category</th>
-                <th className="px-3 py-2 text-left font-medium text-slate-600">Hazard / Location</th>
-                <th className="px-3 py-2 text-left font-medium text-slate-600">Persons Affected</th>
-                <th className="px-3 py-2 text-left font-medium text-slate-600">Existing Controls</th>
-                <th className="px-3 py-2 text-center font-medium text-slate-600 whitespace-nowrap">Current Risk</th>
-                <th className="px-3 py-2 text-left font-medium text-slate-600">Recommendations</th>
-                <th className="px-3 py-2 text-center font-medium text-slate-600 whitespace-nowrap">Residual Risk</th>
-                <th className="px-3 py-2 w-8"></th>
+              <tr className="border-b border-slate-200 bg-slate-50/80">
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">Ref</th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Category</th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Hazard / Location</th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Persons</th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Controls</th>
+                <th className="px-3 py-2.5 text-center text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">Current</th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Recommendations</th>
+                <th className="px-3 py-2.5 text-center text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">Residual</th>
+                <th className="px-3 py-2.5 w-8"></th>
               </tr>
             </thead>
             <tbody>
@@ -721,10 +734,9 @@ export default function JobPage() {
         </div>
       ) : (
         !showForm && (
-          <div className="bg-white border border-slate-200 rounded-lg p-10 text-center mb-6">
-            <p className="text-slate-500 text-sm">
-              No hazards yet. Add one manually or generate from photos.
-            </p>
+          <div className="bg-white border border-dashed border-slate-300 rounded-lg p-8 text-center mb-6">
+            <p className="text-slate-600 text-sm font-medium">No hazards recorded yet</p>
+            <p className="text-slate-400 text-xs mt-1">Add hazards manually or generate them from photos</p>
           </div>
         )
       )}

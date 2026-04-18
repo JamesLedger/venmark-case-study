@@ -102,7 +102,7 @@ export default function PhotosPage() {
   }
 
   return (
-    <main className="max-w-4xl mx-auto px-6 py-8">
+    <main className="w-full max-w-7xl mx-auto px-8 py-8">
       <h1 className="text-xl font-semibold text-slate-900 mb-4">
         Upload Site Photos
       </h1>

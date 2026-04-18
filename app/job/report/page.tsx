@@ -71,7 +71,7 @@ export default function ReportPage() {
   if (!currentPremises || !currentJob || currentJob.status !== "ready") return null;
 
   return (
-    <main className="max-w-4xl mx-auto px-6 py-8">
+    <main className="w-full max-w-7xl mx-auto px-8 py-8">
       {/* Print button */}
       <div className="no-print mb-6 flex gap-3">
         <button
