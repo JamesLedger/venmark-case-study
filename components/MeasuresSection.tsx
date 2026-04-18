@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Measure, MeasurePhoto, Photo, Premises } from "@/lib/types";
+import { compressImage } from "@/lib/resize-image";
 
 function MeasureRow({
   measure,
@@ -186,7 +187,7 @@ export default function MeasuresSection({
   const [showForm, setShowForm] = useState(false);
   const [description, setDescription] = useState("");
   const [selectedPhotoIds, setSelectedPhotoIds] = useState<string[]>([]);
-  const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string; dataUrl: string }[]>([]);
+  const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string; dataUrl: string; status: "loading" | "empty" | "error"; message?: string }[]>([]);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   function handleAdd(e: React.FormEvent) {
@@ -212,10 +213,10 @@ export default function MeasuresSection({
 
     const reader = new FileReader();
     reader.onload = () => {
-      const dataUrl = reader.result as string;
-      setPendingExtractions((prev) => [...prev, { id: pendingId, fileName: file.name, dataUrl }]);
+      const rawDataUrl = reader.result as string;
+      setPendingExtractions((prev) => [...prev, { id: pendingId, fileName: file.name, dataUrl: rawDataUrl, status: "loading" }]);
 
-      fetch("/api/extract-from-image", {
+      compressImage(rawDataUrl).then((dataUrl) => fetch("/api/extract-from-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -234,6 +235,10 @@ export default function MeasuresSection({
           return res.json();
         })
         .then((data: { measures: { description: string }[] }) => {
+          if (!data.measures || data.measures.length === 0) {
+            setPendingExtractions((prev) => prev.map((p) => p.id === pendingId ? { ...p, status: "empty" as const, message: "No measures found in this image" } : p));
+            return;
+          }
           const existingGroups = measures
             .map((m) => {
               const match = m.ref?.match(/^M-?(\d+)\./);
@@ -250,11 +255,12 @@ export default function MeasuresSection({
             };
             onAdd(m.description, [], [photo], `M-${groupNum}.${i}`);
           });
-        })
-        .catch((err) => console.error("Measure extraction error:", err))
-        .finally(() => {
           setPendingExtractions((prev) => prev.filter((p) => p.id !== pendingId));
-        });
+        })
+        .catch((err) => {
+          console.error("Measure extraction error:", err);
+          setPendingExtractions((prev) => prev.map((p) => p.id === pendingId ? { ...p, status: "error" as const, message: "Failed to extract measures" } : p));
+        }));
     };
     reader.readAsDataURL(file);
   }
@@ -356,12 +362,20 @@ export default function MeasuresSection({
                 />
               ))}
               {pendingExtractions.map((p) => (
-                <tr key={p.id} className="border-b border-slate-100 last:border-0 align-top">
+                <tr key={p.id} className={`border-b border-slate-100 last:border-0 align-top ${p.status === "empty" || p.status === "error" ? "bg-red-50" : ""}`}>
                   <td className="px-4 py-3">
-                    <div className="w-6 h-6 rounded-full border-2 border-slate-300 border-t-slate-600 animate-spin" />
+                    {p.status === "loading" ? (
+                      <div className="w-5 h-5 rounded-full border-2 border-slate-300 border-t-slate-600 animate-spin" />
+                    ) : p.status === "error" ? (
+                      <span className="text-red-500 text-sm">!</span>
+                    ) : (
+                      <span className="text-slate-400 text-sm">&mdash;</span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="text-sm text-slate-400 italic">Extracting measures from image...</span>
+                    <span className={`text-sm italic ${p.status === "error" ? "text-red-500" : "text-slate-400"}`}>
+                      {p.status === "loading" ? "Extracting measures..." : p.message}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -371,7 +385,17 @@ export default function MeasuresSection({
                       className="w-14 h-10 object-cover rounded border border-slate-200 opacity-50"
                     />
                   </td>
-                  <td className="px-4 py-3"></td>
+                  <td className="px-4 py-3 text-right">
+                    {p.status !== "loading" && (
+                      <button
+                        onClick={() => setPendingExtractions((prev) => prev.filter((x) => x.id !== p.id))}
+                        className="text-slate-400 hover:text-red-600 text-xs transition-colors"
+                        title="Dismiss"
+                      >
+                        x
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CATEGORIES, Finding, Premises } from "@/lib/types";
+import { compressImage } from "@/lib/resize-image";
 import { riskOverall, riskColor, riskLabel } from "@/lib/risk";
 
 function nextHazardRef(existingFindings: Finding[]): string {
@@ -155,7 +156,7 @@ export default function HazardsSection({
 }) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm());
-  const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string }[]>([]);
+  const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string; status: "loading" | "empty" | "error"; message?: string }[]>([]);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   function update<K extends keyof FormState>(field: K, value: FormState[K]) {
@@ -202,10 +203,10 @@ export default function HazardsSection({
 
     const reader = new FileReader();
     reader.onload = () => {
-      const dataUrl = reader.result as string;
-      setPendingExtractions((prev) => [...prev, { id: pendingId, fileName: file.name }]);
+      const rawDataUrl = reader.result as string;
+      setPendingExtractions((prev) => [...prev, { id: pendingId, fileName: file.name, status: "loading" }]);
 
-      fetch("/api/extract-from-image", {
+      compressImage(rawDataUrl).then((dataUrl) => fetch("/api/extract-from-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -224,6 +225,10 @@ export default function HazardsSection({
           return res.json();
         })
         .then((data: { findings: Omit<Finding, "id">[] }) => {
+          if (!data.findings || data.findings.length === 0) {
+            setPendingExtractions((prev) => prev.map((p) => p.id === pendingId ? { ...p, status: "empty" as const, message: "No hazards found in this image" } : p));
+            return;
+          }
           const groupNum = nextGroupRef(findings);
           data.findings.forEach((f, i) => {
             onAdd({
@@ -231,11 +236,12 @@ export default function HazardsSection({
               id: `H-${groupNum}.${i}`,
             });
           });
-        })
-        .catch((err) => console.error("Hazard extraction error:", err))
-        .finally(() => {
           setPendingExtractions((prev) => prev.filter((p) => p.id !== pendingId));
-        });
+        })
+        .catch((err) => {
+          console.error("Hazard extraction error:", err);
+          setPendingExtractions((prev) => prev.map((p) => p.id === pendingId ? { ...p, status: "error" as const, message: "Failed to extract hazards" } : p));
+        }));
     };
     reader.readAsDataURL(file);
   }
@@ -353,14 +359,32 @@ export default function HazardsSection({
                 />
               ))}
               {pendingExtractions.map((p) => (
-                <tr key={p.id} className="border-b border-slate-100 last:border-0 align-top">
+                <tr key={p.id} className={`border-b border-slate-100 last:border-0 align-top ${p.status === "empty" || p.status === "error" ? "bg-red-50" : ""}`}>
                   <td className="px-3 py-2">
-                    <div className="w-5 h-5 rounded-full border-2 border-slate-300 border-t-slate-600 animate-spin" />
+                    {p.status === "loading" ? (
+                      <div className="w-5 h-5 rounded-full border-2 border-slate-300 border-t-slate-600 animate-spin" />
+                    ) : p.status === "error" ? (
+                      <span className="text-red-500 text-sm">!</span>
+                    ) : (
+                      <span className="text-slate-400 text-sm">&mdash;</span>
+                    )}
                   </td>
                   <td colSpan={7} className="px-3 py-2">
-                    <span className="text-sm text-slate-400 italic">Extracting hazards from {p.fileName}...</span>
+                    <span className={`text-sm italic ${p.status === "error" ? "text-red-500" : "text-slate-400"}`}>
+                      {p.status === "loading" ? `Extracting hazards from ${p.fileName}...` : p.message}
+                    </span>
                   </td>
-                  <td className="px-3 py-2"></td>
+                  <td className="px-3 py-2 text-right">
+                    {p.status !== "loading" && (
+                      <button
+                        onClick={() => setPendingExtractions((prev) => prev.filter((x) => x.id !== p.id))}
+                        className="text-slate-400 hover:text-red-600 text-xs transition-colors"
+                        title="Dismiss"
+                      >
+                        x
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
