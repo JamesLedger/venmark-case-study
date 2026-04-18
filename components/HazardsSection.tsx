@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { CATEGORIES, Finding, Premises } from "@/lib/types";
 import { compressImage } from "@/lib/resize-image";
 import { riskOverall, riskColor, riskLabel } from "@/lib/risk";
+import ImageLightbox from "@/components/ImageLightbox";
 
 function nextHazardRef(existingFindings: Finding[]): string {
   const existingGroups = existingFindings
@@ -83,10 +84,13 @@ function RiskSelect({
 function HazardRow({
   finding,
   onDelete,
+  onViewImage,
 }: {
   finding: Finding;
   onDelete: () => void;
+  onViewImage: (src: string, alt: string) => void;
 }) {
+  const images = finding.images ?? [];
   return (
     <tr className="border-b border-slate-100 last:border-0 align-top">
       <td className="px-3 py-2 text-slate-500 whitespace-nowrap">
@@ -130,6 +134,24 @@ function HazardRow({
           </span>
         </span>
       </td>
+      <td className="px-3 py-2">
+        <div className="flex flex-wrap gap-1">
+          {images.map((p) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={p.id}
+              src={p.data_url}
+              alt={p.file_name}
+              title={p.file_name}
+              onClick={() => onViewImage(p.data_url, p.file_name)}
+              className="w-14 h-10 object-cover rounded border border-slate-200 cursor-pointer hover:opacity-80 transition-opacity"
+            />
+          ))}
+          {images.length === 0 && (
+            <span className="text-xs text-slate-400 italic">None</span>
+          )}
+        </div>
+      </td>
       <td className="px-3 py-2 text-right">
         <button
           onClick={onDelete}
@@ -157,6 +179,7 @@ export default function HazardsSection({
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm());
   const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string; status: "loading" | "empty" | "error"; message?: string }[]>([]);
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   function update<K extends keyof FormState>(field: K, value: FormState[K]) {
@@ -187,6 +210,7 @@ export default function HazardsSection({
         severity: form.res_s,
         overall: resOverall,
       },
+      images: [],
     };
 
     onAdd(finding);
@@ -234,6 +258,11 @@ export default function HazardsSection({
             onAdd({
               ...f,
               id: `H-${groupNum}.${i}`,
+              images: [{
+                id: crypto.randomUUID(),
+                file_name: file.name,
+                data_url: dataUrl,
+              }],
             });
           });
           setPendingExtractions((prev) => prev.filter((p) => p.id !== pendingId));
@@ -347,6 +376,9 @@ export default function HazardsSection({
                 <th className="px-3 py-2.5 text-center text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">
                   Residual
                 </th>
+                <th className="px-3 py-2.5 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-32">
+                  Images
+                </th>
                 <th className="px-3 py-2.5 w-8"></th>
               </tr>
             </thead>
@@ -356,6 +388,7 @@ export default function HazardsSection({
                   key={f.id}
                   finding={f}
                   onDelete={() => onDelete(f.id)}
+                  onViewImage={(src, alt) => setLightbox({ src, alt })}
                 />
               ))}
               {pendingExtractions.map((p) => (
@@ -369,7 +402,7 @@ export default function HazardsSection({
                       <span className="text-slate-400 text-sm">&mdash;</span>
                     )}
                   </td>
-                  <td colSpan={7} className="px-3 py-2">
+                  <td colSpan={8} className="px-3 py-2">
                     <span className={`text-sm italic ${p.status === "error" ? "text-red-500" : "text-slate-400"}`}>
                       {p.status === "loading" ? `Extracting hazards from ${p.fileName}...` : p.message}
                     </span>
@@ -568,6 +601,14 @@ export default function HazardsSection({
             </button>
           </div>
         </form>
+      )}
+
+      {lightbox && (
+        <ImageLightbox
+          src={lightbox.src}
+          alt={lightbox.alt}
+          onClose={() => setLightbox(null)}
+        />
       )}
     </div>
   );

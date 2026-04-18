@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Measure, MeasurePhoto, Photo, Premises } from "@/lib/types";
 import { compressImage } from "@/lib/resize-image";
+import ImageLightbox from "@/components/ImageLightbox";
 
 function MeasureRow({
   measure,
@@ -11,6 +12,7 @@ function MeasureRow({
   onAddPhoto,
   onRemovePhoto,
   onDelete,
+  onViewImage,
 }: {
   measure: Measure;
   photoMap: Map<string, Photo>;
@@ -21,6 +23,7 @@ function MeasureRow({
   onAddPhoto: (measureId: string, photo: MeasurePhoto) => void;
   onRemovePhoto: (measureId: string, photoId: string) => void;
   onDelete: (id: string) => void;
+  onViewImage: (src: string, alt: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(measure.description);
@@ -104,12 +107,13 @@ function MeasureRow({
                 src={p.data_url}
                 alt={p.file_name}
                 title={p.file_name}
-                className="w-14 h-10 object-cover rounded border border-slate-200"
+                onClick={() => onViewImage(p.data_url, p.file_name)}
+                className="w-14 h-10 object-cover rounded border border-slate-200 cursor-pointer hover:opacity-80 transition-opacity"
               />
               <button
                 onClick={() => onRemovePhoto(measure.id, p.id)}
                 className="absolute -top-1 -right-1 hidden group-hover:flex items-center justify-center w-4 h-4 bg-red-600 text-white rounded-full text-xs leading-none"
-                title="Remove photo"
+                title="Remove image"
               >
                 ×
               </button>
@@ -122,7 +126,8 @@ function MeasureRow({
               src={p.data_url}
               alt={p.file_name}
               title={`${p.file_name} (linked)`}
-              className="w-14 h-10 object-cover rounded border border-slate-200 opacity-75"
+              onClick={() => onViewImage(p.data_url, p.file_name)}
+              className="w-14 h-10 object-cover rounded border border-slate-200 opacity-75 cursor-pointer hover:opacity-60 transition-opacity"
             />
           ))}
           {!hasAnyPhoto && (
@@ -141,7 +146,7 @@ function MeasureRow({
           onClick={() => fileInputRef.current?.click()}
           className="text-xs border border-slate-300 text-slate-600 px-2 py-1 rounded hover:bg-slate-50 transition-colors"
         >
-          + Upload photo
+          + Upload image
         </button>
       </td>
       <td className="px-4 py-3 text-right">
@@ -188,6 +193,7 @@ export default function MeasuresSection({
   const [description, setDescription] = useState("");
   const [selectedPhotoIds, setSelectedPhotoIds] = useState<string[]>([]);
   const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string; dataUrl: string; status: "loading" | "empty" | "error"; message?: string }[]>([]);
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   function handleAdd(e: React.FormEvent) {
@@ -344,7 +350,7 @@ export default function MeasuresSection({
                   Description and Locations
                 </th>
                 <th className="px-5 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider w-48">
-                  Photographs
+                  Images
                 </th>
                 <th className="px-5 py-3 w-8"></th>
               </tr>
@@ -359,6 +365,7 @@ export default function MeasuresSection({
                   onAddPhoto={onAddPhoto}
                   onRemovePhoto={onRemovePhoto}
                   onDelete={onDelete}
+                  onViewImage={(src, alt) => setLightbox({ src, alt })}
                 />
               ))}
               {pendingExtractions.map((p) => (
@@ -426,7 +433,7 @@ export default function MeasuresSection({
           {photos.length > 0 && (
             <div className="mb-4">
               <label className="block text-xs font-medium text-slate-700 mb-2">
-                Link Photographs
+                Link Images
               </label>
               <div className="flex flex-wrap gap-2">
                 {photos.map((p) => (
@@ -484,6 +491,14 @@ export default function MeasuresSection({
             Add fire detection, suppression, and escape measures
           </p>
         </div>
+      )}
+
+      {lightbox && (
+        <ImageLightbox
+          src={lightbox.src}
+          alt={lightbox.alt}
+          onClose={() => setLightbox(null)}
+        />
       )}
     </div>
   );

@@ -132,6 +132,7 @@ export type Finding = {
   current_risk: RiskRating;
   recommendations: string;
   residual_risk: RiskRating;
+  images?: MeasurePhoto[];
 };
 
 export type PhotoAnalysis = {
