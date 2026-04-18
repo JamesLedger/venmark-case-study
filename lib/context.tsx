@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, useMemo, useEffect, ReactNode } from "react";
 import { Premises, Job, JobType, WorkflowStatus, Finding, PhotoAnalysis } from "./types";
 
 type PremisesInput = {
@@ -48,10 +48,30 @@ type AppContextType = {
 
 const AppContext = createContext<AppContextType | null>(null);
 
+const LS_PREMISES = "venmark_premises";
+const LS_PREMISES_ID = "venmark_current_premises_id";
+const LS_JOB_ID = "venmark_current_job_id";
+
+function load<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw !== null ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [premisesList, setPremisesList] = useState<Premises[]>([]);
-  const [currentPremisesId, setCurrentPremisesId] = useState<string | null>(null);
-  const [currentJobId, setCurrentJobId] = useState<string | null>(null);
+  const [premisesList, setPremisesList] = useState<Premises[]>(() => load(LS_PREMISES, []));
+  const [currentPremisesId, setCurrentPremisesId] = useState<string | null>(() => load(LS_PREMISES_ID, null));
+  const [currentJobId, setCurrentJobId] = useState<string | null>(() => load(LS_JOB_ID, null));
+
+  useEffect(() => {
+    localStorage.setItem(LS_PREMISES, JSON.stringify(premisesList));
+    localStorage.setItem(LS_PREMISES_ID, JSON.stringify(currentPremisesId));
+    localStorage.setItem(LS_JOB_ID, JSON.stringify(currentJobId));
+  }, [premisesList, currentPremisesId, currentJobId]);
 
   const currentPremises = useMemo(
     () => premisesList.find((p) => p.id === currentPremisesId) ?? null,
