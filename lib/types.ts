@@ -25,13 +25,88 @@ export const WORKFLOW_STATUS_COLORS: Record<WorkflowStatus, string> = {
   complete: "bg-green-100 text-green-700",
 };
 
+/**
+ * Extended assessment metadata captured on the cover page of a fire risk
+ * assessment report. All fields are free-text strings and optional — they
+ * default to "" on job creation.
+ */
+export type JobDetails = {
+  // Building
+  property_description: string;
+
+  // Client
+  client_name: string;
+  client_address: string;
+  contact_name: string;
+  contact_telephone: string;
+
+  // Report dates (separate from the on-site assessment_date)
+  date_of_report_completion: string;
+  date_of_qa: string;
+  date_of_issue: string;
+  review_date: string; // recommended next review
+
+  // Authoring / QA
+  qa_name: string;
+  report_validated_by: string;
+  report_company: string;
+
+  // Assessment context
+  categories_of_persons: string;      // e.g. "Residents, Staff, Visitors, Contractors"
+  approximate_sleeping_numbers: string;
+  special_consideration_groups: string;
+  fire_response_policy: string;       // e.g. "Stay Put" | "Simultaneous Evacuation"
+  existing_fire_measures: string;     // narrative of detection/suppression/escape systems
+  assembly_point: string;
+  fire_loss_experience: string;
+};
+
+export const EMPTY_JOB_DETAILS: JobDetails = {
+  property_description: "",
+  client_name: "",
+  client_address: "",
+  contact_name: "",
+  contact_telephone: "",
+  date_of_report_completion: "",
+  date_of_qa: "",
+  date_of_issue: "",
+  review_date: "",
+  qa_name: "",
+  report_validated_by: "",
+  report_company: "",
+  categories_of_persons: "",
+  approximate_sleeping_numbers: "",
+  special_consideration_groups: "",
+  fire_response_policy: "",
+  existing_fire_measures: "",
+  assembly_point: "",
+  fire_loss_experience: "",
+};
+
+/** Image uploaded directly against a measure (stored as data URL). */
+export type MeasurePhoto = {
+  id: string;
+  file_name: string;
+  data_url: string;
+};
+
+/** A single fire equipment / measure entry in the "Measures in Place" section. */
+export type Measure = {
+  id: string;
+  description: string; // free text — what the measure is and where it is located
+  photo_ids: string[]; // references to Photo.id on the same job
+  photos: MeasurePhoto[]; // images uploaded directly against this measure
+};
+
 export type Job = {
   id: string;
   type: JobType;
   assessment_date: string;
   assessor_name: string;
+  details: JobDetails;
   photos: Photo[];
   findings: Finding[];
+  measures: Measure[];
   status: "draft" | "extracting" | "ready";
   workflow_status: WorkflowStatus;
 };

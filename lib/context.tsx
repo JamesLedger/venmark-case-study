@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useState, useCallback, useMemo, useEffect, ReactNode } from "react";
-import { Premises, Job, JobType, WorkflowStatus, Finding, PhotoAnalysis } from "./types";
+import { get, set } from "idb-keyval";
+import { Premises, Job, JobType, JobDetails, WorkflowStatus, Finding, Measure, MeasurePhoto, PhotoAnalysis, EMPTY_JOB_DETAILS } from "./types";
 
 type PremisesInput = {
   name: string;
@@ -33,6 +34,14 @@ type AppContextType = {
   selectJob: (id: string) => void;
   deleteJob: (id: string) => void;
   setWorkflowStatus: (jobId: string, status: WorkflowStatus) => void;
+  updateJobDetails: (fields: Partial<JobDetails>) => void;
+
+  // Measure actions
+  addMeasure: (description: string, photo_ids: string[]) => void;
+  updateMeasure: (id: string, fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>) => void;
+  addMeasurePhoto: (measureId: string, photo: MeasurePhoto) => void;
+  removeMeasurePhoto: (measureId: string, photoId: string) => void;
+  deleteMeasure: (id: string) => void;
 
   // Finding actions (manual hazards on current job)
   addFinding: (finding: Finding) => void;
@@ -48,30 +57,37 @@ type AppContextType = {
 
 const AppContext = createContext<AppContextType | null>(null);
 
-const LS_PREMISES = "venmark_premises";
-const LS_PREMISES_ID = "venmark_current_premises_id";
-const LS_JOB_ID = "venmark_current_job_id";
-
-function load<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw !== null ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
+const IDB_PREMISES = "venmark_premises";
+const IDB_PREMISES_ID = "venmark_current_premises_id";
+const IDB_JOB_ID = "venmark_current_job_id";
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [premisesList, setPremisesList] = useState<Premises[]>(() => load(LS_PREMISES, []));
-  const [currentPremisesId, setCurrentPremisesId] = useState<string | null>(() => load(LS_PREMISES_ID, null));
-  const [currentJobId, setCurrentJobId] = useState<string | null>(() => load(LS_JOB_ID, null));
+  const [ready, setReady] = useState(false);
+  const [premisesList, setPremisesList] = useState<Premises[]>([]);
+  const [currentPremisesId, setCurrentPremisesId] = useState<string | null>(null);
+  const [currentJobId, setCurrentJobId] = useState<string | null>(null);
 
+  // Load from IndexedDB on mount
   useEffect(() => {
-    localStorage.setItem(LS_PREMISES, JSON.stringify(premisesList));
-    localStorage.setItem(LS_PREMISES_ID, JSON.stringify(currentPremisesId));
-    localStorage.setItem(LS_JOB_ID, JSON.stringify(currentJobId));
-  }, [premisesList, currentPremisesId, currentJobId]);
+    Promise.all([
+      get<Premises[]>(IDB_PREMISES),
+      get<string | null>(IDB_PREMISES_ID),
+      get<string | null>(IDB_JOB_ID),
+    ]).then(([premises, premisesId, jobId]) => {
+      if (premises) setPremisesList(premises);
+      if (premisesId !== undefined) setCurrentPremisesId(premisesId ?? null);
+      if (jobId !== undefined) setCurrentJobId(jobId ?? null);
+      setReady(true);
+    });
+  }, []);
+
+  // Persist to IndexedDB whenever state changes (skip until initial load is done)
+  useEffect(() => {
+    if (!ready) return;
+    set(IDB_PREMISES, premisesList);
+    set(IDB_PREMISES_ID, currentPremisesId);
+    set(IDB_JOB_ID, currentJobId);
+  }, [ready, premisesList, currentPremisesId, currentJobId]);
 
   const currentPremises = useMemo(
     () => premisesList.find((p) => p.id === currentPremisesId) ?? null,
@@ -126,8 +142,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const newJob: Job = {
         id,
         ...input,
+        details: { ...EMPTY_JOB_DETAILS },
         photos: [],
         findings: [],
+        measures: [],
         status: "draft",
         workflow_status: "upcoming",
       };
@@ -198,6 +216,70 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
     },
     [currentPremisesId, currentJobId]
+  );
+
+  const updateJobDetails = useCallback(
+    (fields: Partial<JobDetails>) => {
+      updateCurrentJob((j) => ({ ...j, details: { ...j.details, ...fields } }));
+    },
+    [updateCurrentJob]
+  );
+
+  // --- Measure actions ---
+
+  const addMeasure = useCallback(
+    (description: string, photo_ids: string[]) => {
+      const id = crypto.randomUUID();
+      updateCurrentJob((j) => ({
+        ...j,
+        measures: [...j.measures, { id, description, photo_ids, photos: [] }],
+      }));
+    },
+    [updateCurrentJob]
+  );
+
+  const updateMeasure = useCallback(
+    (id: string, fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        measures: j.measures.map((m) => (m.id === id ? { ...m, ...fields } : m)),
+      }));
+    },
+    [updateCurrentJob]
+  );
+
+  const addMeasurePhoto = useCallback(
+    (measureId: string, photo: MeasurePhoto) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        measures: j.measures.map((m) =>
+          m.id === measureId ? { ...m, photos: [...(m.photos ?? []), photo] } : m
+        ),
+      }));
+    },
+    [updateCurrentJob]
+  );
+
+  const removeMeasurePhoto = useCallback(
+    (measureId: string, photoId: string) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        measures: j.measures.map((m) =>
+          m.id === measureId ? { ...m, photos: (m.photos ?? []).filter((p) => p.id !== photoId) } : m
+        ),
+      }));
+    },
+    [updateCurrentJob]
+  );
+
+  const deleteMeasure = useCallback(
+    (id: string) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        measures: j.measures.filter((m) => m.id !== id),
+      }));
+    },
+    [updateCurrentJob]
   );
 
   // --- Finding actions ---
@@ -285,6 +367,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         selectJob,
         deleteJob,
         setWorkflowStatus,
+        updateJobDetails,
+        addMeasure,
+        updateMeasure,
+        addMeasurePhoto,
+        removeMeasurePhoto,
+        deleteMeasure,
         addFinding,
         deleteFinding,
         addPhoto,
@@ -294,7 +382,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         removePhoto,
       }}
     >
-      {children}
+      {ready ? children : null}
     </AppContext.Provider>
   );
 }
