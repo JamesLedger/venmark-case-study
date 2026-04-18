@@ -31,6 +31,7 @@ export type Job = {
   assessment_date: string;
   assessor_name: string;
   photos: Photo[];
+  findings: Finding[];
   status: "draft" | "extracting" | "ready";
   workflow_status: WorkflowStatus;
 };

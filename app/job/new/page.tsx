@@ -29,7 +29,7 @@ export default function NewJobPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     createJob(form);
-    router.push("/job/photos");
+    router.push("/job");
   }
 
   return (
@@ -91,7 +91,7 @@ export default function NewJobPage() {
           disabled={!form.assessor_name.trim() || !form.assessment_date.trim()}
           className="mt-6 w-full bg-slate-800 text-white px-4 py-2.5 rounded-md text-sm font-medium hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          Continue to Photos
+          Create Job
         </button>
       </form>
     </main>

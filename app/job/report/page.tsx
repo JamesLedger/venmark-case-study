@@ -20,6 +20,13 @@ export default function ReportPage() {
   const findingsByCategory = useMemo(() => {
     const map = new Map<string, Finding[]>();
     if (!currentJob) return map;
+    // Manual findings first
+    for (const finding of currentJob.findings) {
+      const existing = map.get(finding.category) || [];
+      existing.push(finding);
+      map.set(finding.category, existing);
+    }
+    // Then photo-extracted findings
     for (const photo of currentJob.photos) {
       if (!photo.analysis) continue;
       for (const finding of photo.analysis.findings) {
@@ -34,6 +41,11 @@ export default function ReportPage() {
   const coveredCategories = useMemo(() => {
     const set = new Set<string>();
     if (!currentJob) return set;
+    // Categories from manual findings
+    for (const finding of currentJob.findings) {
+      set.add(finding.category);
+    }
+    // Categories from photo analysis
     for (const photo of currentJob.photos) {
       if (!photo.analysis) continue;
       for (const cat of photo.analysis.categories_addressed) {

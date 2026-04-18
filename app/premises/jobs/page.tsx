@@ -12,9 +12,8 @@ import {
 } from "@/lib/types";
 import PremisesSummary from "@/components/PremisesSummary";
 
-function destinationFor(job: Job) {
-  if (job.status === "ready") return "/job/report";
-  return "/job/photos";
+function destinationFor(_job: Job) {
+  return "/job";
 }
 
 export default function PremisesJobsPage() {
@@ -63,6 +62,7 @@ export default function PremisesJobsPage() {
                 <th className="px-4 py-2.5 text-left font-medium text-slate-600">Assessment Date</th>
                 <th className="px-4 py-2.5 text-left font-medium text-slate-600">Assessor</th>
                 <th className="px-4 py-2.5 text-left font-medium text-slate-600">Photos</th>
+                <th className="px-4 py-2.5 text-left font-medium text-slate-600">Hazards</th>
                 <th className="px-4 py-2.5 text-left font-medium text-slate-600">Status</th>
                 <th className="px-4 py-2.5 w-10"></th>
               </tr>
@@ -80,6 +80,9 @@ export default function PremisesJobsPage() {
                   <td className="px-4 py-3 text-slate-500">{job.assessment_date}</td>
                   <td className="px-4 py-3 text-slate-500">{job.assessor_name}</td>
                   <td className="px-4 py-3 text-slate-500">{job.photos.length}</td>
+                  <td className="px-4 py-3 text-slate-500">
+                    {job.findings.length + job.photos.reduce((n, p) => n + (p.analysis?.findings.length ?? 0), 0)}
+                  </td>
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                     <span className={`inline-flex items-center rounded px-0.5 ${WORKFLOW_STATUS_COLORS[job.workflow_status]}`}>
                       <select

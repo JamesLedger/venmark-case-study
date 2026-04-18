@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from "react";
-import { Premises, Job, JobType, WorkflowStatus, PhotoAnalysis } from "./types";
+import { Premises, Job, JobType, WorkflowStatus, Finding, PhotoAnalysis } from "./types";
 
 type PremisesInput = {
   name: string;
@@ -33,6 +33,10 @@ type AppContextType = {
   selectJob: (id: string) => void;
   deleteJob: (id: string) => void;
   setWorkflowStatus: (jobId: string, status: WorkflowStatus) => void;
+
+  // Finding actions (manual hazards on current job)
+  addFinding: (finding: Finding) => void;
+  deleteFinding: (id: string) => void;
 
   // Photo/analysis actions (operate on current job)
   addPhoto: (photo: { id: string; file_name: string; data_url: string; location_hint: string }) => void;
@@ -103,6 +107,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         id,
         ...input,
         photos: [],
+        findings: [],
         status: "draft",
         workflow_status: "upcoming",
       };
@@ -175,6 +180,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [currentPremisesId, currentJobId]
   );
 
+  // --- Finding actions ---
+
+  const addFinding = useCallback(
+    (finding: Finding) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        findings: [...j.findings, finding],
+      }));
+    },
+    [updateCurrentJob]
+  );
+
+  const deleteFinding = useCallback(
+    (id: string) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        findings: j.findings.filter((f) => f.id !== id),
+      }));
+    },
+    [updateCurrentJob]
+  );
+
   // --- Photo/analysis actions ---
 
   const addPhoto = useCallback(
@@ -238,6 +265,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         selectJob,
         deleteJob,
         setWorkflowStatus,
+        addFinding,
+        deleteFinding,
         addPhoto,
         setAnalysisForPhoto,
         setStatus,
