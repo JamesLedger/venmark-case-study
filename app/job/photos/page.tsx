@@ -2,25 +2,32 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useJob } from "@/lib/context";
+import { useApp } from "@/lib/context";
 import { PhotoAnalysis } from "@/lib/types";
 import PhotoThumbnail from "@/components/PhotoThumbnail";
 import PremisesSummary from "@/components/PremisesSummary";
 
 export default function PhotosPage() {
   const router = useRouter();
-  const { job, addPhoto, setAnalysisForPhoto, setStatus, updateLocationHint, removePhoto } =
-    useJob();
+  const {
+    currentPremises,
+    currentJob,
+    addPhoto,
+    setAnalysisForPhoto,
+    setStatus,
+    updateLocationHint,
+    removePhoto,
+  } = useApp();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [extracting, setExtracting] = useState(false);
 
   useEffect(() => {
-    if (!job.premises) {
-      router.replace("/job/new");
+    if (!currentPremises || !currentJob) {
+      router.replace("/");
     }
-  }, [job.premises, router]);
+  }, [currentPremises, currentJob, router]);
 
-  if (!job.premises) return null;
+  if (!currentPremises || !currentJob) return null;
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
@@ -39,16 +46,15 @@ export default function PhotosPage() {
       reader.readAsDataURL(file);
     });
 
-    // Reset file input so the same files can be re-selected
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function handleGenerate() {
-    if (job.photos.length === 0) return;
+    if (!currentJob || !currentPremises || currentJob.photos.length === 0) return;
     setExtracting(true);
     setStatus("extracting");
 
-    const photosToAnalyse = job.photos.filter((p) => !p.analysis);
+    const photosToAnalyse = currentJob.photos.filter((p) => !p.analysis);
     const BATCH_SIZE = 3;
 
     for (let i = 0; i < photosToAnalyse.length; i += BATCH_SIZE) {
@@ -62,7 +68,12 @@ export default function PhotosPage() {
               body: JSON.stringify({
                 data_url: photo.data_url,
                 location_hint: photo.location_hint,
-                premises: job.premises,
+                premises: {
+                  name: currentPremises.name,
+                  address: currentPremises.address,
+                  use: currentPremises.use,
+                  responsible_person: currentPremises.responsible_person,
+                },
               }),
             });
 
@@ -96,7 +107,7 @@ export default function PhotosPage() {
         Upload Site Photos
       </h1>
 
-      <PremisesSummary premises={job.premises} />
+      <PremisesSummary premises={currentPremises} />
 
       <div className="mt-6">
         <label className="block text-sm font-medium text-slate-700 mb-2">
@@ -113,9 +124,9 @@ export default function PhotosPage() {
         />
       </div>
 
-      {job.photos.length > 0 && (
+      {currentJob.photos.length > 0 && (
         <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-          {job.photos.map((photo) => (
+          {currentJob.photos.map((photo) => (
             <PhotoThumbnail
               key={photo.id}
               photo={photo}
@@ -131,7 +142,7 @@ export default function PhotosPage() {
       <div className="mt-8">
         <button
           onClick={handleGenerate}
-          disabled={job.photos.length === 0 || extracting}
+          disabled={currentJob.photos.length === 0 || extracting}
           className="bg-slate-800 text-white px-6 py-2.5 rounded-md text-sm font-medium hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           {extracting ? "Analysing photos..." : "Generate report"}

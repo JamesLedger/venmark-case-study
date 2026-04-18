@@ -1,10 +1,38 @@
-export type PremisesDetails = {
+export type Premises = {
+  id: string;
   name: string;
   address: string;
   use: string;
   responsible_person: string;
+  jobs: Job[];
+};
+
+export type JobType = "fire";
+
+export type WorkflowStatus = "upcoming" | "in_progress" | "in_review" | "complete";
+
+export const WORKFLOW_STATUS_LABELS: Record<WorkflowStatus, string> = {
+  upcoming: "Upcoming",
+  in_progress: "In Progress",
+  in_review: "In Review",
+  complete: "Complete",
+};
+
+export const WORKFLOW_STATUS_COLORS: Record<WorkflowStatus, string> = {
+  upcoming: "bg-slate-100 text-slate-600",
+  in_progress: "bg-blue-100 text-blue-700",
+  in_review: "bg-amber-100 text-amber-700",
+  complete: "bg-green-100 text-green-700",
+};
+
+export type Job = {
+  id: string;
+  type: JobType;
   assessment_date: string;
   assessor_name: string;
+  photos: Photo[];
+  status: "draft" | "extracting" | "ready";
+  workflow_status: WorkflowStatus;
 };
 
 export type RiskRating = {
@@ -40,12 +68,6 @@ export type Photo = {
   error: string | null;
 };
 
-export type Job = {
-  premises: PremisesDetails | null;
-  photos: Photo[];
-  status: "draft" | "extracting" | "ready";
-};
-
 export const CATEGORIES = [
   "Means of Escape",
   "Fire Detection and Warning Systems",
@@ -58,3 +80,7 @@ export const CATEGORIES = [
   "Management of Fire Safety",
   "Arson Prevention",
 ] as const;
+
+export const JOB_TYPE_LABELS: Record<JobType, string> = {
+  fire: "Fire Safety",
+};

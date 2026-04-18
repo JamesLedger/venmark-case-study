@@ -2,25 +2,25 @@
 
 import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { useJob } from "@/lib/context";
+import { useApp } from "@/lib/context";
 import { CATEGORIES, Finding } from "@/lib/types";
 import FindingsTable from "@/components/FindingsTable";
 import CompletenessCheck from "@/components/CompletenessCheck";
 
 export default function ReportPage() {
   const router = useRouter();
-  const { job } = useJob();
+  const { currentPremises, currentJob } = useApp();
 
   useEffect(() => {
-    if (job.status !== "ready") {
-      router.replace("/job/photos");
+    if (!currentPremises || !currentJob || currentJob.status !== "ready") {
+      router.replace("/");
     }
-  }, [job.status, router]);
+  }, [currentPremises, currentJob, router]);
 
-  // Collect all findings grouped by category
   const findingsByCategory = useMemo(() => {
     const map = new Map<string, Finding[]>();
-    for (const photo of job.photos) {
+    if (!currentJob) return map;
+    for (const photo of currentJob.photos) {
       if (!photo.analysis) continue;
       for (const finding of photo.analysis.findings) {
         const existing = map.get(finding.category) || [];
@@ -29,24 +29,24 @@ export default function ReportPage() {
       }
     }
     return map;
-  }, [job.photos]);
+  }, [currentJob]);
 
-  // Collect all categories addressed across all photos
   const coveredCategories = useMemo(() => {
     const set = new Set<string>();
-    for (const photo of job.photos) {
+    if (!currentJob) return set;
+    for (const photo of currentJob.photos) {
       if (!photo.analysis) continue;
       for (const cat of photo.analysis.categories_addressed) {
         set.add(cat);
       }
     }
     return set;
-  }, [job.photos]);
+  }, [currentJob]);
 
-  // Map photo IDs to finding IDs they contributed
   const photoFindings = useMemo(() => {
     const map = new Map<string, string[]>();
-    for (const photo of job.photos) {
+    if (!currentJob) return map;
+    for (const photo of currentJob.photos) {
       if (!photo.analysis) continue;
       map.set(
         photo.id,
@@ -54,11 +54,9 @@ export default function ReportPage() {
       );
     }
     return map;
-  }, [job.photos]);
+  }, [currentJob]);
 
-  if (job.status !== "ready" || !job.premises) return null;
-
-  const premises = job.premises;
+  if (!currentPremises || !currentJob || currentJob.status !== "ready") return null;
 
   return (
     <main className="max-w-4xl mx-auto px-6 py-8">
@@ -85,13 +83,13 @@ export default function ReportPage() {
         </h1>
         <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-1 text-sm">
           <span className="text-slate-500">Premises:</span>
-          <span className="font-medium">{premises.name}</span>
+          <span className="font-medium">{currentPremises.name}</span>
           <span className="text-slate-500">Address:</span>
-          <span className="font-medium">{premises.address}</span>
+          <span className="font-medium">{currentPremises.address}</span>
           <span className="text-slate-500">Assessment Date:</span>
-          <span className="font-medium">{premises.assessment_date}</span>
+          <span className="font-medium">{currentJob.assessment_date}</span>
           <span className="text-slate-500">Assessor:</span>
-          <span className="font-medium">{premises.assessor_name}</span>
+          <span className="font-medium">{currentJob.assessor_name}</span>
         </div>
       </div>
 
@@ -103,12 +101,12 @@ export default function ReportPage() {
         <table className="w-full text-sm border-collapse border border-slate-300">
           <tbody>
             {[
-              ["Premises Name", premises.name],
-              ["Address", premises.address],
-              ["Premises Use", premises.use],
-              ["Responsible Person", premises.responsible_person],
-              ["Assessment Date", premises.assessment_date],
-              ["Assessor Name", premises.assessor_name],
+              ["Premises Name", currentPremises.name],
+              ["Address", currentPremises.address],
+              ["Premises Use", currentPremises.use],
+              ["Responsible Person", currentPremises.responsible_person],
+              ["Assessment Date", currentJob.assessment_date],
+              ["Assessor Name", currentJob.assessor_name],
             ].map(([label, value]) => (
               <tr key={label}>
                 <td className="border border-slate-300 px-3 py-2 font-medium bg-slate-50 w-48">
@@ -152,7 +150,7 @@ export default function ReportPage() {
           Section D: Photographic Evidence
         </h2>
         <div className="space-y-6">
-          {job.photos.map((photo) => (
+          {currentJob.photos.map((photo) => (
             <div
               key={photo.id}
               className="border border-slate-200 rounded-lg p-4 break-inside-avoid"

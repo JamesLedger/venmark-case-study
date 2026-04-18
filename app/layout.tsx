@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
-import { JobProvider } from "@/lib/context";
+import { AppProvider } from "@/lib/context";
+import NavBar from "@/components/NavBar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -9,8 +10,8 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Fire Safety Report Tool",
-  description: "Fire safety assessment report generator",
+  title: "Site Assessments",
+  description: "Site assessment report tool",
 };
 
 export default function RootLayout({
@@ -21,7 +22,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
-        <JobProvider>{children}</JobProvider>
+        <AppProvider>
+          <NavBar />
+          {children}
+        </AppProvider>
       </body>
     </html>
   );

@@ -1,11 +1,40 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, ReactNode } from "react";
-import { Job, PremisesDetails, PhotoAnalysis } from "./types";
+import { createContext, useContext, useState, useCallback, useMemo, ReactNode } from "react";
+import { Premises, Job, JobType, WorkflowStatus, PhotoAnalysis } from "./types";
 
-type JobContextType = {
-  job: Job;
-  setPremises: (premises: PremisesDetails) => void;
+type PremisesInput = {
+  name: string;
+  address: string;
+  use: string;
+  responsible_person: string;
+};
+
+type JobInput = {
+  type: JobType;
+  assessment_date: string;
+  assessor_name: string;
+};
+
+type AppContextType = {
+  // State
+  premisesList: Premises[];
+  currentPremises: Premises | null;
+  currentJob: Job | null;
+
+  // Premises actions
+  createPremises: (details: PremisesInput) => string;
+  selectPremises: (id: string) => void;
+  deletePremises: (id: string) => void;
+  updatePremises: (fields: Partial<PremisesInput>) => void;
+
+  // Job actions
+  createJob: (input: JobInput) => string;
+  selectJob: (id: string) => void;
+  deleteJob: (id: string) => void;
+  setWorkflowStatus: (jobId: string, status: WorkflowStatus) => void;
+
+  // Photo/analysis actions (operate on current job)
   addPhoto: (photo: { id: string; file_name: string; data_url: string; location_hint: string }) => void;
   setAnalysisForPhoto: (id: string, analysis: PhotoAnalysis | null, error: string | null) => void;
   setStatus: (status: Job["status"]) => void;
@@ -13,75 +42,216 @@ type JobContextType = {
   removePhoto: (id: string) => void;
 };
 
-const JobContext = createContext<JobContextType | null>(null);
+const AppContext = createContext<AppContextType | null>(null);
 
-export function JobProvider({ children }: { children: ReactNode }) {
-  const [job, setJob] = useState<Job>({
-    premises: null,
-    photos: [],
-    status: "draft",
-  });
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [premisesList, setPremisesList] = useState<Premises[]>([]);
+  const [currentPremisesId, setCurrentPremisesId] = useState<string | null>(null);
+  const [currentJobId, setCurrentJobId] = useState<string | null>(null);
 
-  const setPremises = useCallback((premises: PremisesDetails) => {
-    setJob((prev) => ({ ...prev, premises }));
+  const currentPremises = useMemo(
+    () => premisesList.find((p) => p.id === currentPremisesId) ?? null,
+    [premisesList, currentPremisesId]
+  );
+
+  const currentJob = useMemo(
+    () => currentPremises?.jobs.find((j) => j.id === currentJobId) ?? null,
+    [currentPremises, currentJobId]
+  );
+
+  // --- Premises actions ---
+
+  const createPremises = useCallback((details: PremisesInput) => {
+    const id = crypto.randomUUID();
+    setPremisesList((prev) => [...prev, { id, ...details, jobs: [] }]);
+    setCurrentPremisesId(id);
+    setCurrentJobId(null);
+    return id;
   }, []);
+
+  const selectPremises = useCallback((id: string) => {
+    setCurrentPremisesId(id);
+    setCurrentJobId(null);
+  }, []);
+
+  const deletePremises = useCallback((id: string) => {
+    setPremisesList((prev) => prev.filter((p) => p.id !== id));
+    setCurrentPremisesId((prev) => (prev === id ? null : prev));
+    setCurrentJobId((prev) => {
+      // Clear job if it belonged to deleted premises
+      const premises = premisesList.find((p) => p.id === id);
+      if (premises?.jobs.some((j) => j.id === prev)) return null;
+      return prev;
+    });
+  }, [premisesList]);
+
+  const updatePremises = useCallback(
+    (fields: Partial<PremisesInput>) => {
+      setPremisesList((prev) =>
+        prev.map((p) => (p.id === currentPremisesId ? { ...p, ...fields } : p))
+      );
+    },
+    [currentPremisesId]
+  );
+
+  // --- Job actions ---
+
+  const createJob = useCallback(
+    (input: JobInput) => {
+      const id = crypto.randomUUID();
+      const newJob: Job = {
+        id,
+        ...input,
+        photos: [],
+        status: "draft",
+        workflow_status: "upcoming",
+      };
+      setPremisesList((prev) =>
+        prev.map((p) =>
+          p.id === currentPremisesId
+            ? { ...p, jobs: [...p.jobs, newJob] }
+            : p
+        )
+      );
+      setCurrentJobId(id);
+      return id;
+    },
+    [currentPremisesId]
+  );
+
+  const selectJob = useCallback((id: string) => {
+    setCurrentJobId(id);
+  }, []);
+
+  const deleteJob = useCallback(
+    (id: string) => {
+      setPremisesList((prev) =>
+        prev.map((p) =>
+          p.id === currentPremisesId
+            ? { ...p, jobs: p.jobs.filter((j) => j.id !== id) }
+            : p
+        )
+      );
+      setCurrentJobId((prev) => (prev === id ? null : prev));
+    },
+    [currentPremisesId]
+  );
+
+  const setWorkflowStatus = useCallback(
+    (jobId: string, workflowStatus: WorkflowStatus) => {
+      setPremisesList((prev) =>
+        prev.map((p) =>
+          p.id === currentPremisesId
+            ? {
+                ...p,
+                jobs: p.jobs.map((j) =>
+                  j.id === jobId ? { ...j, workflow_status: workflowStatus } : j
+                ),
+              }
+            : p
+        )
+      );
+    },
+    [currentPremisesId]
+  );
+
+  // --- Helper to update current job within current premises ---
+
+  const updateCurrentJob = useCallback(
+    (updater: (job: Job) => Job) => {
+      setPremisesList((prev) =>
+        prev.map((p) =>
+          p.id === currentPremisesId
+            ? {
+                ...p,
+                jobs: p.jobs.map((j) =>
+                  j.id === currentJobId ? updater(j) : j
+                ),
+              }
+            : p
+        )
+      );
+    },
+    [currentPremisesId, currentJobId]
+  );
+
+  // --- Photo/analysis actions ---
 
   const addPhoto = useCallback(
     (photo: { id: string; file_name: string; data_url: string; location_hint: string }) => {
-      setJob((prev) => ({
-        ...prev,
-        photos: [
-          ...prev.photos,
-          { ...photo, analysis: null, error: null },
-        ],
+      updateCurrentJob((j) => ({
+        ...j,
+        photos: [...j.photos, { ...photo, analysis: null, error: null }],
       }));
     },
-    []
+    [updateCurrentJob]
   );
 
   const setAnalysisForPhoto = useCallback(
     (id: string, analysis: PhotoAnalysis | null, error: string | null) => {
-      setJob((prev) => ({
-        ...prev,
-        photos: prev.photos.map((p) =>
-          p.id === id ? { ...p, analysis, error } : p
-        ),
+      updateCurrentJob((j) => ({
+        ...j,
+        photos: j.photos.map((p) => (p.id === id ? { ...p, analysis, error } : p)),
       }));
     },
-    []
+    [updateCurrentJob]
   );
 
-  const setStatus = useCallback((status: Job["status"]) => {
-    setJob((prev) => ({ ...prev, status }));
-  }, []);
+  const setStatus = useCallback(
+    (status: Job["status"]) => {
+      updateCurrentJob((j) => ({ ...j, status }));
+    },
+    [updateCurrentJob]
+  );
 
-  const updateLocationHint = useCallback((id: string, hint: string) => {
-    setJob((prev) => ({
-      ...prev,
-      photos: prev.photos.map((p) =>
-        p.id === id ? { ...p, location_hint: hint } : p
-      ),
-    }));
-  }, []);
+  const updateLocationHint = useCallback(
+    (id: string, hint: string) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        photos: j.photos.map((p) => (p.id === id ? { ...p, location_hint: hint } : p)),
+      }));
+    },
+    [updateCurrentJob]
+  );
 
-  const removePhoto = useCallback((id: string) => {
-    setJob((prev) => ({
-      ...prev,
-      photos: prev.photos.filter((p) => p.id !== id),
-    }));
-  }, []);
+  const removePhoto = useCallback(
+    (id: string) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        photos: j.photos.filter((p) => p.id !== id),
+      }));
+    },
+    [updateCurrentJob]
+  );
 
   return (
-    <JobContext.Provider
-      value={{ job, setPremises, addPhoto, setAnalysisForPhoto, setStatus, updateLocationHint, removePhoto }}
+    <AppContext.Provider
+      value={{
+        premisesList,
+        currentPremises,
+        currentJob,
+        createPremises,
+        selectPremises,
+        deletePremises,
+        updatePremises,
+        createJob,
+        selectJob,
+        deleteJob,
+        setWorkflowStatus,
+        addPhoto,
+        setAnalysisForPhoto,
+        setStatus,
+        updateLocationHint,
+        removePhoto,
+      }}
     >
       {children}
-    </JobContext.Provider>
+    </AppContext.Provider>
   );
 }
 
-export function useJob() {
-  const ctx = useContext(JobContext);
-  if (!ctx) throw new Error("useJob must be used within a JobProvider");
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error("useApp must be used within an AppProvider");
   return ctx;
 }

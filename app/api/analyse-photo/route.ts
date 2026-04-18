@@ -1,18 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { client, MODEL, SYSTEM_PROMPT, TOOL_SCHEMA } from "@/lib/claude";
-import { PremisesDetails } from "@/lib/types";
+
+type PremisesInput = {
+  name: string;
+  address: string;
+  use: string;
+  responsible_person: string;
+};
 
 type RequestBody = {
   data_url: string;
   location_hint: string;
-  premises: PremisesDetails;
+  premises: PremisesInput;
 };
 
 export async function POST(req: NextRequest) {
   try {
     const body: RequestBody = await req.json();
 
-    // Extract media type and base64 data from data URL
     const match = body.data_url.match(
       /^data:(image\/[a-zA-Z+]+);base64,(.+)$/
     );
