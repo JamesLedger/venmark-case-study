@@ -122,6 +122,7 @@ export type Job = {
   findings: Finding[];
   measures: Measure[];
   actions_taken: ActionTaken[];
+  summary: string;
   status: "draft" | "extracting" | "ready";
   workflow_status: WorkflowStatus;
 };

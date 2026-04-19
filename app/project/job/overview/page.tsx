@@ -14,6 +14,7 @@ import DetailsForm from "@/components/DetailsForm";
 import MeasuresSection from "@/components/MeasuresSection";
 import HazardsSection from "@/components/HazardsSection";
 import ActionsSection from "@/components/ActionsSection";
+import SummarySection from "@/components/SummarySection";
 
 export default function JobPage() {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function JobPage() {
     deleteFinding,
     setWorkflowStatus,
     updateJobDetails,
+    updateJobSummary,
     addMeasure,
     updateMeasure,
     addMeasurePhoto,
@@ -171,10 +173,24 @@ export default function JobPage() {
 
       <ActionsSection
         actions={currentJob.actions_taken}
+        findings={allFindings}
+        premises={currentPremises}
         onAdd={addActionTaken}
         onUpdate={updateActionTaken}
         onDelete={deleteActionTaken}
       />
+
+      <div className="mt-10">
+        <SummarySection
+          job={currentJob}
+          premises={currentPremises}
+          findings={allFindings}
+          measures={currentJob.measures}
+          actions={currentJob.actions_taken}
+          summary={currentJob.summary}
+          onChange={updateJobSummary}
+        />
+      </div>
     </main>
   );
 }

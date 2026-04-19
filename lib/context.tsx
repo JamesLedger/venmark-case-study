@@ -38,6 +38,7 @@ type AppContextType = {
   deleteJob: (id: string) => void;
   setWorkflowStatus: (jobId: string, status: WorkflowStatus) => void;
   updateJobDetails: (fields: Partial<JobDetails>) => void;
+  updateJobSummary: (summary: string) => void;
 
   // Measure actions
   addMeasure: (description: string, photo_ids: string[], photos?: MeasurePhoto[], ref?: string) => void;
@@ -51,7 +52,7 @@ type AppContextType = {
   deleteFinding: (id: string) => void;
 
   // Follow-up action tracking (current job)
-  addActionTaken: () => void;
+  addActionTaken: (fields?: Partial<Omit<ActionTaken, "id">>) => void;
   updateActionTaken: (id: string, fields: Partial<Omit<ActionTaken, "id">>) => void;
   deleteActionTaken: (id: string) => void;
 
@@ -92,6 +93,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             jobs: p.jobs.map((j) => ({
               ...j,
               actions_taken: j.actions_taken ?? [],
+              summary: j.summary ?? "",
             })),
           }))
         );
@@ -201,6 +203,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         findings: [],
         measures: [],
         actions_taken: [],
+        summary: "",
         status: "draft",
         workflow_status: "upcoming",
       };
@@ -290,6 +293,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [updateCurrentJob]
   );
 
+  const updateJobSummary = useCallback(
+    (summary: string) => {
+      updateCurrentJob((j) => ({ ...j, summary }));
+    },
+    [updateCurrentJob]
+  );
+
   // --- Measure actions ---
 
   const addMeasure = useCallback(
@@ -374,23 +384,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // --- Follow-up action actions ---
 
-  const addActionTaken = useCallback(() => {
-    updateCurrentJob((j) => ({
-      ...j,
-      actions_taken: [
-        ...(j.actions_taken ?? []),
-        {
-          id: crypto.randomUUID(),
-          date: "",
-          finding_ref: "",
-          action: "",
-          by_whom: "",
-          further_actions: "",
-          date_due: "",
-        },
-      ],
-    }));
-  }, [updateCurrentJob]);
+  const addActionTaken = useCallback(
+    (fields?: Partial<Omit<ActionTaken, "id">>) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        actions_taken: [
+          ...(j.actions_taken ?? []),
+          {
+            id: crypto.randomUUID(),
+            date: "",
+            finding_ref: "",
+            action: "",
+            by_whom: "",
+            further_actions: "",
+            date_due: "",
+            ...fields,
+          },
+        ],
+      }));
+    },
+    [updateCurrentJob],
+  );
 
   const updateActionTaken = useCallback(
     (id: string, fields: Partial<Omit<ActionTaken, "id">>) => {
@@ -481,6 +495,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deleteJob,
         setWorkflowStatus,
         updateJobDetails,
+        updateJobSummary,
         addMeasure,
         updateMeasure,
         addMeasurePhoto,
