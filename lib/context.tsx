@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useCallback, useMemo, useEffect, ReactNode } from "react";
 import { get, set } from "idb-keyval";
-import { Premises, PremisesDetails, Job, JobType, JobDetails, WorkflowStatus, Finding, Measure, MeasurePhoto, PhotoAnalysis, EMPTY_JOB_DETAILS, EMPTY_PREMISES_DETAILS } from "./types";
+import { Premises, PremisesDetails, Job, JobType, JobDetails, WorkflowStatus, Finding, Measure, MeasurePhoto, PhotoAnalysis, ActionTaken, EMPTY_JOB_DETAILS, EMPTY_PREMISES_DETAILS } from "./types";
 
 type PremisesInput = {
   name: string;
@@ -29,6 +29,7 @@ type AppContextType = {
   deletePremises: (id: string) => void;
   updatePremises: (fields: Partial<PremisesInput>) => void;
   updatePremisesDetails: (fields: Partial<PremisesDetails>) => void;
+  setPremisesHeaderImage: (image: MeasurePhoto | null) => void;
 
   // Job actions
   createJob: (input: JobInput) => string;
@@ -48,6 +49,11 @@ type AppContextType = {
   // Finding actions (manual hazards on current job)
   addFinding: (finding: Finding) => void;
   deleteFinding: (id: string) => void;
+
+  // Follow-up action tracking (current job)
+  addActionTaken: () => void;
+  updateActionTaken: (id: string, fields: Partial<Omit<ActionTaken, "id">>) => void;
+  deleteActionTaken: (id: string) => void;
 
   // Photo/analysis actions (operate on current job)
   addPhoto: (photo: { id: string; file_name: string; data_url: string; location_hint: string }) => void;
@@ -77,11 +83,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       get<string | null>(IDB_JOB_ID),
     ]).then(([premises, premisesId, jobId]) => {
       if (premises) {
-        // Normalize: older stored premises may lack `details`.
+        // Normalize: older stored premises/jobs may lack newer fields.
         setPremisesList(
           premises.map((p) => ({
             ...p,
             details: { ...EMPTY_PREMISES_DETAILS, ...(p.details ?? {}) },
+            header_image: p.header_image ?? null,
+            jobs: p.jobs.map((j) => ({
+              ...j,
+              actions_taken: j.actions_taken ?? [],
+            })),
           }))
         );
       }
@@ -115,7 +126,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const id = crypto.randomUUID();
     setPremisesList((prev) => [
       ...prev,
-      { id, ...input, details: { ...EMPTY_PREMISES_DETAILS }, jobs: [] },
+      {
+        id,
+        ...input,
+        details: { ...EMPTY_PREMISES_DETAILS },
+        header_image: null,
+        jobs: [],
+      },
     ]);
     setCurrentPremisesId(id);
     setCurrentJobId(null);
@@ -160,6 +177,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [currentPremisesId]
   );
 
+  const setPremisesHeaderImage = useCallback(
+    (image: MeasurePhoto | null) => {
+      setPremisesList((prev) =>
+        prev.map((p) =>
+          p.id === currentPremisesId ? { ...p, header_image: image } : p
+        )
+      );
+    },
+    [currentPremisesId]
+  );
+
   // --- Job actions ---
 
   const createJob = useCallback(
@@ -172,6 +200,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         photos: [],
         findings: [],
         measures: [],
+        actions_taken: [],
         status: "draft",
         workflow_status: "upcoming",
       };
@@ -343,6 +372,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [updateCurrentJob]
   );
 
+  // --- Follow-up action actions ---
+
+  const addActionTaken = useCallback(() => {
+    updateCurrentJob((j) => ({
+      ...j,
+      actions_taken: [
+        ...(j.actions_taken ?? []),
+        {
+          id: crypto.randomUUID(),
+          date: "",
+          finding_ref: "",
+          action: "",
+          by_whom: "",
+          further_actions: "",
+          date_due: "",
+        },
+      ],
+    }));
+  }, [updateCurrentJob]);
+
+  const updateActionTaken = useCallback(
+    (id: string, fields: Partial<Omit<ActionTaken, "id">>) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        actions_taken: (j.actions_taken ?? []).map((a) =>
+          a.id === id ? { ...a, ...fields } : a,
+        ),
+      }));
+    },
+    [updateCurrentJob],
+  );
+
+  const deleteActionTaken = useCallback(
+    (id: string) => {
+      updateCurrentJob((j) => ({
+        ...j,
+        actions_taken: (j.actions_taken ?? []).filter((a) => a.id !== id),
+      }));
+    },
+    [updateCurrentJob],
+  );
+
   // --- Photo/analysis actions ---
 
   const addPhoto = useCallback(
@@ -403,6 +474,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deletePremises,
         updatePremises,
         updatePremisesDetails,
+        setPremisesHeaderImage,
         createJob,
         selectJob,
         selectJobById,
@@ -416,6 +488,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deleteMeasure,
         addFinding,
         deleteFinding,
+        addActionTaken,
+        updateActionTaken,
+        deleteActionTaken,
         addPhoto,
         setAnalysisForPhoto,
         setStatus,

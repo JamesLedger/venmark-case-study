@@ -16,7 +16,7 @@ import PremisesDetailsForm from "@/components/PremisesDetailsForm";
 export default function PremisesJobsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { premisesList, currentPremises, selectPremises, selectJob, deleteJob, setWorkflowStatus, updatePremisesDetails } = useApp();
+  const { premisesList, currentPremises, selectPremises, selectJob, deleteJob, setWorkflowStatus, updatePremisesDetails, setPremisesHeaderImage } = useApp();
 
   const paramId = searchParams.get("id");
 
@@ -53,7 +53,12 @@ export default function PremisesJobsPage() {
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400 group-open:rotate-180 transition-transform"><polyline points="6 9 12 15 18 9"/></svg>
         </summary>
         <div className="px-6 pb-6 border-t border-slate-100">
-          <PremisesDetailsForm details={currentPremises.details} onChange={updatePremisesDetails} />
+          <PremisesDetailsForm
+            details={currentPremises.details}
+            onChange={updatePremisesDetails}
+            headerImage={currentPremises.header_image}
+            onHeaderImageChange={setPremisesHeaderImage}
+          />
         </div>
       </details>
 

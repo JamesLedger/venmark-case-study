@@ -13,6 +13,7 @@ import {
 import DetailsForm from "@/components/DetailsForm";
 import MeasuresSection from "@/components/MeasuresSection";
 import HazardsSection from "@/components/HazardsSection";
+import ActionsSection from "@/components/ActionsSection";
 
 export default function JobPage() {
   const router = useRouter();
@@ -30,6 +31,9 @@ export default function JobPage() {
     addMeasurePhoto,
     removeMeasurePhoto,
     deleteMeasure,
+    addActionTaken,
+    updateActionTaken,
+    deleteActionTaken,
   } = useApp();
 
   const paramId = searchParams.get("id");
@@ -124,6 +128,16 @@ export default function JobPage() {
         onAdd={(finding: Finding) => addFinding(finding)}
         onDelete={deleteFinding}
       />
+
+      {/* Follow-up Actions */}
+      <div className="mt-8">
+        <ActionsSection
+          actions={currentJob.actions_taken}
+          onAdd={addActionTaken}
+          onUpdate={updateActionTaken}
+          onDelete={deleteActionTaken}
+        />
+      </div>
     </main>
   );
 }

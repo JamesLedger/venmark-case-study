@@ -5,6 +5,7 @@ export type Premises = {
   use: string;
   responsible_person: string;
   details: PremisesDetails;
+  header_image: MeasurePhoto | null;
   jobs: Job[];
 };
 
@@ -120,8 +121,20 @@ export type Job = {
   photos: Photo[];
   findings: Finding[];
   measures: Measure[];
+  actions_taken: ActionTaken[];
   status: "draft" | "extracting" | "ready";
   workflow_status: WorkflowStatus;
+};
+
+/** A recorded follow-up action against a hazard finding. */
+export type ActionTaken = {
+  id: string;
+  date: string; // free text / ISO date
+  finding_ref: string; // references Finding.id (may be free text if legacy)
+  action: string;
+  by_whom: string;
+  further_actions: string;
+  date_due: string;
 };
 
 export type RiskRating = {

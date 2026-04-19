@@ -13,6 +13,20 @@ function lsLabel(n: number) {
   return "H";
 }
 
+function riskWord(overall: number) {
+  if (overall <= 2) return "LOW";
+  if (overall <= 3) return "MEDIUM";
+  return "HIGH";
+}
+
+function NotCaptured({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="border border-amber-400 bg-amber-50 text-amber-900 text-xs px-3 py-2 rounded mt-2 mb-4 print:border-amber-600">
+      <span className="font-semibold">⚠ Not yet captured:</span> {children}
+    </div>
+  );
+}
+
 function Row({
   label,
   children,
@@ -65,7 +79,7 @@ export default function ReportPage() {
       for (const img of f.images ?? []) {
         photos.push({
           src: img,
-          caption: `${f.id} — ${f.hazard_description}`,
+          caption: `Issue ID Reference: ${f.id}\n${f.hazard_description}`,
         });
       }
     }
@@ -82,10 +96,23 @@ export default function ReportPage() {
 
   if (!currentPremises || !currentJob) return null;
 
+  const coverPhoto = currentPremises.header_image;
+
   const pd = currentPremises.details;
   const jd = currentJob.details;
 
   const orderedCategories = CATEGORIES.filter((c) => findingsByCategory.has(c));
+
+  const maxCurrent = currentJob.findings.length
+    ? Math.max(...currentJob.findings.map((f) => f.current_risk.overall))
+    : 0;
+  const maxResidual = currentJob.findings.length
+    ? Math.max(...currentJob.findings.map((f) => f.residual_risk.overall))
+    : 0;
+
+  const measuresWithPhotos = currentJob.measures.filter(
+    (m) => m.photos && m.photos.length > 0,
+  );
 
   return (
     <main className="w-full max-w-5xl mx-auto px-8 py-8 print:max-w-full print:px-0 print:py-0">
@@ -104,7 +131,21 @@ export default function ReportPage() {
         <h1 className="text-3xl font-bold text-slate-900 underline underline-offset-4 mb-10 text-center">
           {JOB_TYPE_LABELS[currentJob.type]} Risk Assessment Report
         </h1>
+        {coverPhoto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={coverPhoto.data_url}
+            alt={coverPhoto.file_name}
+            className="w-80 h-52 object-cover rounded border border-slate-300 mb-6"
+          />
+        ) : (
+          <div className="w-80 h-52 flex items-center justify-center rounded border border-dashed border-slate-300 text-xs text-slate-400 mb-6">
+            No header image set for this premises
+          </div>
+        )}
         <div className="text-center text-lg font-semibold text-slate-900 whitespace-pre-line mb-6">
+          Property Address:
+          {"\n"}
           {currentPremises.name}
           {"\n"}
           {currentPremises.address}
@@ -114,6 +155,12 @@ export default function ReportPage() {
         </div>
         <div className="text-center text-sm text-slate-600 mt-6">
           Assessor: {currentJob.assessor_name}
+        </div>
+        <div className="w-full max-w-sm mt-6">
+          <NotCaptured>
+            Company branding/header (logo, contact), Document ID reference and
+            Property UPRN are not yet modelled on the premises/job.
+          </NotCaptured>
         </div>
       </section>
 
@@ -136,10 +183,20 @@ export default function ReportPage() {
             <ul className="list-disc ml-10 mt-1 space-y-0.5 text-slate-700">
               <li>Assessment ratings guide</li>
               <li>Record of significant findings &amp; action plan</li>
+              <li>Record of actions taken</li>
             </ul>
           </li>
           <li><span className="font-semibold">Section D:</span> Photographic Evidence of Significant Findings</li>
-          <li><span className="font-semibold">Section E:</span> Appendices</li>
+          <li>
+            <span className="font-semibold">Section E:</span> Appendices
+            <ol className="list-[lower-roman] ml-10 mt-1 space-y-0.5 text-slate-700">
+              <li>Fire Equipment in Place in the Common Areas at the Time of the Assessment</li>
+              <li>Fire Risk Assessment Inspection Criteria</li>
+              <li>Emergency Evacuation Recommendations</li>
+              <li>Assessment Review Record</li>
+              <li>BAFE Certificate of Conformity</li>
+            </ol>
+          </li>
         </ul>
       </section>
 
@@ -213,20 +270,59 @@ export default function ReportPage() {
             management arrangements that have a bearing on the likelihood that a
             fire could start and cause harm to those in and around the premises.
           </p>
+          <p className="text-slate-700 leading-relaxed mt-2">The key aims of this fire risk assessment are:</p>
           <ul className="list-disc ml-6 mt-2 space-y-1 text-slate-700">
             <li>To identify all significant fire hazards which may present a risk to life on the premises and those who may be affected.</li>
             <li>To consider the risk factors that have a bearing on the potential severity of each of the identified hazards.</li>
             <li>To decide upon the physical, engineered and procedural fire precautions and management controls that are necessary in order to ensure the safety of all people on premises so far as is reasonably practical.</li>
           </ul>
+          <p className="text-slate-700 leading-relaxed mt-2">
+            <span className="font-semibold">Note:</span> The purpose of this report
+            is to assess fire risks to life, in accordance with the applicable
+            legal requirements. The risks to property and business continuity are
+            not within the scope of the assessment.
+          </p>
         </div>
 
         <div>
           <h3 className="font-semibold text-slate-900 mb-2">2. Assessment scope</h3>
+
+          <h4 className="font-semibold text-slate-800 mt-3 mb-1">2.1 General</h4>
           <p className="text-slate-700 leading-relaxed">
             The assessment is a non-intrusive inspection of measures to protect
             people from the consequences of a fire in the building and not
-            specifically for protection of the property or business. No functional
-            tests of equipment or systems have been carried out on site.
+            specifically for protection of the property or business. The fire
+            risk assessor will not apply any tools or make any holes while on
+            site; will not operate any functional test of any equipment or
+            systems on site; and will not measure any sound or light levels. No
+            samples will be taken of any materials on site.
+          </p>
+
+          <h4 className="font-semibold text-slate-800 mt-3 mb-1">2.2 Parts of the premises to which the assessment applies</h4>
+          <p className="text-slate-700 leading-relaxed">
+            This assessment covers the parts of the property that fall within
+            the responsibility of the landlord / managing agent, e.g. all
+            communal areas, building externals and contractor / plant rooms.
+            Areas inside private dwellings have not been included within the
+            scope of the assessment.
+          </p>
+
+          <h4 className="font-semibold text-slate-800 mt-3 mb-1">2.3 Safe access to loft areas and roof spaces</h4>
+          <p className="text-slate-700 leading-relaxed">
+            In accordance with HSE Guide INDG402 Safe Use of Ladders and
+            Stepladders, access to inspect loft areas or roof spaces will only
+            be attempted where this can be done safely. Where access is not
+            possible, additional arrangements may be required and will be
+            discussed with the client.
+          </p>
+
+          <h4 className="font-semibold text-slate-800 mt-3 mb-1">2.4 Cladding and external walling systems / construction</h4>
+          <p className="text-slate-700 leading-relaxed">
+            A full investigation into potential fire hazards associated with any
+            cladding or external walling systems in place is <span className="font-semibold">not</span> included within the
+            scope of this fire risk assessment. Where applicable, a recommendation
+            may be made for further investigation by a Chartered Engineer with
+            suitable specialist experience.
           </p>
         </div>
 
@@ -234,9 +330,33 @@ export default function ReportPage() {
           <h3 className="font-semibold text-slate-900 mb-2">3. Legal relations</h3>
           <p className="text-slate-700 leading-relaxed">
             The assessment has been carried out and formally documented in
-            accordance with the requirements of the Regulatory Reform (Fire
-            Safety) Order 2005.
+            accordance with the requirements of the{" "}
+            <span className="font-semibold">Regulatory Reform (Fire Safety) Order 2005</span>.
+            The Order is enforced by the local Fire and Rescue authority.
           </p>
+          <p className="text-slate-700 leading-relaxed mt-2">
+            Where appropriate, the assessment has also taken into consideration
+            the following key legislation, approved codes of practice and guidance:
+          </p>
+          <ul className="list-disc ml-6 mt-2 space-y-0.5 text-slate-700">
+            <li>LGA — Fire safety in purpose-built flats guide</li>
+            <li>BS 9991 — Fire safety in the design, management and use of residential buildings</li>
+            <li>BS 5839-1 — Fire detection and fire alarm systems for buildings</li>
+            <li>BS 5839-6 — Fire detection and fire alarm systems in domestic premises</li>
+            <li>BS 5266-1 &amp; -8 — Emergency lighting</li>
+            <li>BS 5306 — Fire extinguishing installations and equipment on premises</li>
+            <li>BS 9251 — Fire sprinkler systems for domestic and residential occupancies</li>
+            <li>BS 9990 — Non-automatic fire-fighting systems in buildings</li>
+            <li>BS EN 62305 — Protection against lightning</li>
+            <li>The Building Regulations 2010 (Fire Safety): Approved Document B</li>
+            <li>The Health and Safety (Safety Signs and Signals) Regulations 1996</li>
+            <li>The Health Act 2006; The Housing Act 2004</li>
+          </ul>
+          <NotCaptured>
+            The exact standards list and any company-specific legal notes are
+            hard-coded boilerplate; there is no field on the job for custom
+            legal clauses.
+          </NotCaptured>
         </div>
 
         <div>
@@ -245,8 +365,19 @@ export default function ReportPage() {
             This report, while not replicating the format of the example pro
             forma included within PAS 79 – 2 2020, is intended to cover all of
             the aspects considered in PAS 79 to provide a suitable and
-            sufficient Fire Risk Assessment.
+            sufficient Fire Risk Assessment. The nine key steps are:
           </p>
+          <ol className="list-decimal ml-6 mt-2 space-y-0.5 text-slate-700">
+            <li>Obtain information on the building, the processes carried out in the building and the people present, or likely to be present, in the building.</li>
+            <li>Identify the fire hazards and the means for their elimination or control.</li>
+            <li>Assess the likelihood of a fire.</li>
+            <li>Determine the fire protection measures in the building.</li>
+            <li>Obtain relevant information about fire safety management.</li>
+            <li>Make assessment of the likely consequences to people in the event of fire.</li>
+            <li>Make an assessment of the fire risk.</li>
+            <li>Formulate and document an action plan.</li>
+            <li>Define the date by which the fire risk assessment should be reviewed.</li>
+          </ol>
         </div>
       </section>
 
@@ -315,6 +446,31 @@ export default function ReportPage() {
               </tr>
             </tbody>
           </table>
+        </div>
+
+        {/* Overall risk rating statement + keys */}
+        <div className="mb-6 break-inside-avoid text-sm space-y-3">
+          <h3 className="font-semibold text-slate-900">Overall risk rating</h3>
+          {currentJob.findings.length > 0 ? (
+            <>
+              <p className="text-slate-700">
+                <span className="font-semibold">Current risk</span> — it is considered that the overall risk to life from fire at the property, at the time of the assessment is:{" "}
+                <span className={`font-bold ${riskColor(maxCurrent)}`}>{riskWord(maxCurrent)}</span>
+              </p>
+              <p className="text-slate-700">
+                <span className="font-semibold">Residual risk</span> — following the implementation of the recommendations set out within the action plan, the overall risk to life from fire at the property will be reduced to:{" "}
+                <span className={`font-bold ${riskColor(maxResidual)}`}>{riskWord(maxResidual)}</span>
+              </p>
+            </>
+          ) : (
+            <p className="text-slate-500 italic">No hazards recorded — overall risk rating cannot be derived.</p>
+          )}
+
+          <h4 className="font-semibold text-slate-900 mt-4">Orientation</h4>
+          <p className="text-slate-700">
+            All location references are recorded from the perspective of facing
+            toward the building from the outside. LHS = Left Hand Side, RHS = Right Hand Side.
+          </p>
         </div>
 
         {/* All hazards — risk assessment detail table */}
@@ -388,6 +544,47 @@ export default function ReportPage() {
         ) : (
           <p className="text-sm text-slate-500 italic">No significant findings recorded.</p>
         )}
+
+        {/* Record of actions taken */}
+        <div className="mt-8 break-inside-avoid">
+          <h3 className="font-semibold text-slate-900 mb-2">Record of Actions Taken</h3>
+          <p className="text-xs text-slate-600 mb-2">
+            Any actions taken by responsible persons in accordance with the
+            assessment recommendations are detailed below:
+          </p>
+          <table className="w-full text-xs border-collapse border border-slate-400">
+            <thead>
+              <tr className="bg-slate-800 text-white">
+                <th className="border border-slate-400 px-2 py-1.5 text-left w-24">Date</th>
+                <th className="border border-slate-400 px-2 py-1.5 text-left w-20">ID Ref</th>
+                <th className="border border-slate-400 px-2 py-1.5 text-left">Actions Taken</th>
+                <th className="border border-slate-400 px-2 py-1.5 text-left w-32">By Whom</th>
+                <th className="border border-slate-400 px-2 py-1.5 text-left">Further Actions Required</th>
+                <th className="border border-slate-400 px-2 py-1.5 text-left w-24">Date Due</th>
+              </tr>
+            </thead>
+            <tbody>
+              {currentJob.actions_taken.length > 0 ? (
+                currentJob.actions_taken.map((a) => (
+                  <tr key={a.id} className="align-top">
+                    <td className="border border-slate-400 px-2 py-1.5">{a.date}</td>
+                    <td className="border border-slate-400 px-2 py-1.5 font-medium">{a.finding_ref}</td>
+                    <td className="border border-slate-400 px-2 py-1.5 whitespace-pre-wrap">{a.action}</td>
+                    <td className="border border-slate-400 px-2 py-1.5">{a.by_whom}</td>
+                    <td className="border border-slate-400 px-2 py-1.5 whitespace-pre-wrap">{a.further_actions}</td>
+                    <td className="border border-slate-400 px-2 py-1.5">{a.date_due}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="border border-slate-400 px-2 py-4 text-center text-slate-500 italic">
+                    No follow-up actions recorded yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       {/* Section D */}
@@ -408,7 +605,7 @@ export default function ReportPage() {
                   alt={p.src.file_name}
                   className="w-full h-48 object-cover rounded"
                 />
-                <figcaption className="text-xs text-slate-700 mt-2">
+                <figcaption className="text-xs text-slate-700 mt-2 whitespace-pre-line">
                   {p.caption}
                 </figcaption>
               </figure>
@@ -422,14 +619,212 @@ export default function ReportPage() {
       </section>
 
       {/* Section E */}
-      <section>
-        <h2 className="text-xl font-bold text-slate-900 mb-4">Section E: Appendices</h2>
-        <ol className="list-[lower-roman] ml-6 space-y-1 text-sm text-slate-700">
-          <li>Fire Equipment in Place in the Common Areas at the Time of the Assessment</li>
-          <li>Fire Risk Assessment Inspection Criteria</li>
-          <li>Emergency Evacuation Recommendations</li>
-          <li>Assessment Review Record</li>
-        </ol>
+      <section className="space-y-10">
+        <h2 className="text-xl font-bold text-slate-900">Section E: Appendices</h2>
+
+        {/* Appendix i */}
+        <div className="print:break-before-page">
+          <h3 className="font-semibold text-slate-900 mb-2">
+            Appendix i: Fire Equipment in Place in the Common Areas at the Time of the Assessment
+          </h3>
+          {measuresWithPhotos.length > 0 ? (
+            <table className="w-full text-sm border-collapse border border-slate-400">
+              <thead>
+                <tr className="bg-slate-800 text-white">
+                  <th className="border border-slate-400 px-3 py-2 text-left font-semibold w-1/2">Description and Locations</th>
+                  <th className="border border-slate-400 px-3 py-2 text-left font-semibold">Photographs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {measuresWithPhotos.map((m) => (
+                  <tr key={m.id} className="align-top">
+                    <td className="border border-slate-400 px-3 py-2 whitespace-pre-wrap">
+                      <div className="font-medium text-slate-500 text-xs mb-1">{m.ref}</div>
+                      {m.description}
+                    </td>
+                    <td className="border border-slate-400 px-3 py-2">
+                      <div className="flex flex-wrap gap-2">
+                        {(m.photos ?? []).map((p) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={p.id}
+                            src={p.data_url}
+                            alt={p.file_name}
+                            className="w-32 h-24 object-cover rounded border border-slate-300"
+                          />
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="text-sm text-slate-500 italic">No measures with photographs recorded.</p>
+          )}
+          {currentJob.measures.some((m) => !m.photos || m.photos.length === 0) && (
+            <p className="text-xs text-slate-500 mt-2">
+              Note: measures without photographs are listed in Section A.
+            </p>
+          )}
+        </div>
+
+        {/* Appendix ii */}
+        <div className="print:break-before-page text-sm">
+          <h3 className="font-semibold text-slate-900 mb-2">
+            Appendix ii: Fire Risk Assessment Inspection Criteria
+          </h3>
+          <p className="text-slate-700 leading-relaxed mb-3">
+            Outlined below is the specific assessment criteria (consistent with
+            PAS 79 — Fire risk assessment) that has been applied in order to
+            identify the significant fire hazards and the associated risk
+            factors at the property. Where areas of non-compliance have been
+            established, the issues are recorded in Section C.
+          </p>
+          <div className="space-y-4">
+            {[
+              { heading: "Sources of Ignition", items: [
+                "Have common area electrical circuits and installations been fitted/periodically inspected by an NICEIC approved contractor?",
+                "Have all electrical cables/leads been routed so as not to cause trip hazards or exposure to damage?",
+                "Has smoking been prohibited throughout all internal common areas within the building?",
+                "Are fixed heating installations, gas appliances and boilers subject to regular maintenance by approved contractors?",
+                "Is external refuse managed adequately; are suitable internal/external security arrangements in place?",
+              ]},
+              { heading: "Sources of Fuel", items: [
+                "Is the property free from large accumulations of combustible materials?",
+                "Is the property free from hazardous agents stored on site (explosive substances, flammable liquids, chemicals)?",
+                "Is upholstered furniture free from tears and/or rips?",
+              ]},
+              { heading: "Sources of Oxygen", items: [
+                "Are oxidising agents kept on site?",
+                "Are onsite ducting systems adequately installed so as not to aid the rapid spread of fire?",
+                "Are areas around ducting/ventilation adequately sealed?",
+              ]},
+              { heading: "Means of Escape", items: [
+                "Are alternative means of escape provided if required?",
+                "Do all fire escape routes lead to a place of safety?",
+                "Are all final exit doors immediately operable without the use of a key?",
+                "Are all escape routes kept clear from obstructions/unnecessary storage?",
+                "Is there adequate compartmentation where required?",
+              ]},
+              { heading: "Emergency Escape Lighting", items: [
+                "Is emergency escape lighting provided where required?",
+                "Is emergency lighting serviced in accordance with BS 5266?",
+                "Is emergency lighting tested on a monthly basis and records kept?",
+              ]},
+              { heading: "Fire Detection & Warning Arrangements", items: [
+                "Is an automatic fire detection system installed within the common areas if required?",
+                "Is the fire alarm system maintained in accordance with BS 5839-1?",
+                "Are all manual fire alarm call points undamaged throughout the premises?",
+              ]},
+              { heading: "Fixed and Portable Fire Extinguishing Equipment", items: [
+                "Are fire extinguishers provided and correct for the risks posed?",
+                "Are all extinguishers serviced annually in accordance with BS 5306?",
+                "Are fire extinguisher safety pins & tamper seals intact?",
+              ]},
+              { heading: "Signs and Notices", items: [
+                "Are Fire Action Notices displayed and completed with building-specific information?",
+                "Are there Emergency Condition (green & white) running man / fire exit signs along escape routes?",
+                "Is there ‘Fire Door – Keep closed/locked/shut’ signage as appropriate?",
+              ]},
+              { heading: "Access for Fire Fighters & Fire Fighter Safety", items: [
+                "Are there satisfactory areas for fire brigade vehicles to access the property?",
+                "Is there satisfactory access for firefighters on foot?",
+              ]},
+              { heading: "Management of Fire Safety", items: [
+                "Are all tenants given fire safety/evacuation training when flats are sold/let?",
+                "Is a dedicated fire/health & safety logbook on site and kept up to date?",
+              ]},
+            ].map((group) => (
+              <div key={group.heading} className="break-inside-avoid">
+                <h4 className="font-semibold text-slate-900 bg-amber-100 px-2 py-1 border border-slate-400">
+                  {group.heading}
+                </h4>
+                <ul className="border border-t-0 border-slate-400 px-6 py-2 list-disc space-y-0.5 text-slate-700">
+                  {group.items.map((q) => <li key={q}>{q}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <NotCaptured>
+            Inspection-criteria checklist items are hard-coded boilerplate and
+            not yet part of the premises/job data.
+          </NotCaptured>
+        </div>
+
+        {/* Appendix iii */}
+        <div className="print:break-before-page text-sm">
+          <h3 className="font-semibold text-slate-900 mb-2">
+            Appendix iii: Emergency Evacuation Recommendations
+          </h3>
+          <p className="text-slate-700 leading-relaxed">
+            Residents should be familiar with the fire response policy stated in
+            Section A and should follow the procedures set out in the fire
+            action notices displayed in the common areas. In the event of a
+            fire alarm activation, the primary escape routes are via the
+            common stairwells leading to the final exits.
+          </p>
+          <NotCaptured>
+            Detailed evacuation recommendations (per-premises evacuation plan,
+            PEEPs, assembly-point guidance) are not modelled on the premises or
+            job beyond the single &ldquo;Fire Response Policy&rdquo; field.
+          </NotCaptured>
+        </div>
+
+        {/* Appendix iv */}
+        <div className="print:break-before-page">
+          <h3 className="font-semibold text-slate-900 mb-2">
+            Appendix iv: Assessment Review Record
+          </h3>
+          <p className="text-xs text-slate-600 mb-2">
+            Reviewing the risk assessment and recording the findings on an annual
+            basis, or as a result of significant incidents/changes, is an
+            essential part of the process.
+          </p>
+          <table className="w-full text-sm border-collapse border border-slate-400">
+            <thead>
+              <tr className="bg-slate-800 text-white">
+                <th className="border border-slate-400 px-3 py-2 text-left w-40">Date</th>
+                <th className="border border-slate-400 px-3 py-2 text-left">Comments</th>
+                <th className="border border-slate-400 px-3 py-2 text-left w-40">Signature</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: 8 }).map((_, i) => (
+                <tr key={i}>
+                  <td className="border border-slate-400 px-3 py-4">&nbsp;</td>
+                  <td className="border border-slate-400 px-3 py-4">&nbsp;</td>
+                  <td className="border border-slate-400 px-3 py-4">&nbsp;</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <NotCaptured>
+            Review history is not yet tracked on the premises — this table is
+            rendered empty for manual completion.
+          </NotCaptured>
+        </div>
+
+        {/* Appendix v */}
+        <div className="print:break-before-page text-sm">
+          <h3 className="font-semibold text-slate-900 mb-2">
+            Appendix v: BAFE Certificate of Conformity
+          </h3>
+          <p className="text-slate-700 leading-relaxed">
+            A Certificate of Conformity is a clear statement that the issuing
+            organisation has produced a fire risk assessment for life safety
+            that is suitable and sufficient and compliant with the BAFE SP205
+            Scheme, the Fire Safety Order, and is certified by a traceable
+            competent individual.
+          </p>
+          <NotCaptured>
+            The BAFE / SSAIB certificate content (issuing organisation details,
+            BAFE registration number, certificate unique reference, signatory
+            name/job title, third-party certification body, scheme statements)
+            is not modelled on the premises, job or a global company
+            configuration.
+          </NotCaptured>
+        </div>
       </section>
     </main>
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import { PremisesDetails } from "@/lib/types";
+import { useRef } from "react";
+import { MeasurePhoto, PremisesDetails } from "@/lib/types";
 
 function Field({
   label,
@@ -44,15 +45,79 @@ function Field({
 export default function PremisesDetailsForm({
   details,
   onChange,
+  headerImage,
+  onHeaderImageChange,
 }: {
   details: PremisesDetails;
   onChange: (fields: Partial<PremisesDetails>) => void;
+  headerImage: MeasurePhoto | null;
+  onHeaderImageChange: (image: MeasurePhoto | null) => void;
 }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const f = <K extends keyof PremisesDetails>(key: K) =>
     (v: string) => onChange({ [key]: v } as Partial<PremisesDetails>);
 
+  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      onHeaderImageChange({
+        id: crypto.randomUUID(),
+        file_name: file.name,
+        data_url: reader.result as string,
+      });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+
   return (
     <div className="space-y-6 pt-4">
+      <section>
+        <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Header Image</h3>
+        <p className="text-xs text-slate-500 mb-3">Used on the report cover page.</p>
+        <div className="flex items-start gap-4">
+          {headerImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={headerImage.data_url}
+              alt={headerImage.file_name}
+              className="w-48 h-32 object-cover rounded border border-slate-300"
+            />
+          ) : (
+            <div className="w-48 h-32 flex items-center justify-center rounded border border-dashed border-slate-300 text-xs text-slate-400">
+              No image
+            </div>
+          )}
+          <div className="flex flex-col gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImageChange}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
+            >
+              {headerImage ? "Replace image" : "Upload image"}
+            </button>
+            {headerImage && (
+              <button
+                type="button"
+                onClick={() => onHeaderImageChange(null)}
+                className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
       <section>
         <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Building</h3>
         <Field label="Property Description" value={details.property_description} onChange={f("property_description")} multiline hint="Construction, floors, number of units…" />
