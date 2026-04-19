@@ -61,7 +61,36 @@ body {
     background: white !important;
   }
 
+  /* Named string set by the cover page; echoed into the page footer. */
+  .report-premises-name {
+    string-set: premises content(text);
+  }
+
   @page {
-    margin: 1.5cm;
+    margin: 1.8cm 1.5cm 2.2cm 1.5cm;
+
+    @bottom-left {
+      content: string(premises);
+      font-family: var(--font-sans);
+      font-size: 9pt;
+      color: #525252;
+    }
+
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: var(--font-sans);
+      font-size: 9pt;
+      color: #525252;
+    }
+  }
+
+  /* Suppress footer on the cover page so the brand mark stands alone. */
+  @page :first {
+    @bottom-left {
+      content: "";
+    }
+    @bottom-right {
+      content: "";
+    }
   }
 }

@@ -19,14 +19,6 @@ function riskWord(overall: number) {
   return "HIGH";
 }
 
-function NotCaptured({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="border border-amber-400 bg-amber-50 text-amber-900 text-xs px-3 py-2 rounded mt-2 mb-4 print:border-amber-600">
-      <span className="font-semibold">⚠ Not yet captured:</span> {children}
-    </div>
-  );
-}
-
 function Row({
   label,
   children,
@@ -41,6 +33,19 @@ function Row({
       </td>
       <td className="border border-neutral-300 px-3 py-2 whitespace-pre-wrap">
         {children || <span className="text-slate-300">—</span>}
+      </td>
+    </tr>
+  );
+}
+
+function SubHeading({ label }: { label: string }) {
+  return (
+    <tr>
+      <td
+        colSpan={2}
+        className="border border-neutral-300 px-3 py-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase bg-slate-100 text-slate-700"
+      >
+        {label}
       </td>
     </tr>
   );
@@ -73,21 +78,14 @@ export default function ReportPage() {
   }, [currentJob]);
 
   const evidencePhotos = useMemo(() => {
-    const photos: { src: MeasurePhoto; caption: string }[] = [];
+    const photos: { src: MeasurePhoto; ref: string; description: string }[] = [];
     if (!currentJob) return photos;
     for (const f of currentJob.findings) {
       for (const img of f.images ?? []) {
         photos.push({
           src: img,
-          caption: `Issue ID Reference: ${f.id}\n${f.hazard_description}`,
-        });
-      }
-    }
-    for (const m of currentJob.measures) {
-      for (const img of m.photos ?? []) {
-        photos.push({
-          src: img,
-          caption: `${m.ref} — ${m.description}`,
+          ref: f.id,
+          description: f.hazard_description,
         });
       }
     }
@@ -151,7 +149,7 @@ export default function ReportPage() {
           <p className="text-xs font-semibold tracking-[0.3em] uppercase text-neutral-500 mb-4">
             {JOB_TYPE_LABELS[currentJob.type]} risk assessment
           </p>
-          <h1 className="text-6xl font-semibold tracking-tight text-ink leading-[1.05]">
+          <h1 className="report-premises-name text-6xl font-semibold tracking-tight text-ink leading-[1.05]">
             {currentPremises.name}
           </h1>
           <p className="text-xl text-neutral-500 mt-4 whitespace-pre-line">
@@ -174,12 +172,6 @@ export default function ReportPage() {
           </div>
         </div>
 
-        <div className="mt-6 no-print">
-          <NotCaptured>
-            Company branding/header (logo, contact), Document ID reference and
-            Property UPRN are not yet modelled on the premises/job.
-          </NotCaptured>
-        </div>
       </section>
 
       {/* Contents */}
@@ -224,6 +216,7 @@ export default function ReportPage() {
         <h2 className="text-2xl font-semibold tracking-tight text-ink mb-4">Section A: Risk Assessment Details</h2>
         <table className="w-full text-sm border-collapse border border-neutral-300">
           <tbody>
+            <SubHeading label="Property" />
             <Row label="Type of Assessment">{JOB_TYPE_LABELS[currentJob.type]} Risk Assessment</Row>
             <Row label="Address of Property">
               <span className="font-medium">{currentPremises.name}</span>
@@ -231,17 +224,19 @@ export default function ReportPage() {
               {currentPremises.address}
             </Row>
             <Row label="Property Description">{pd.property_description}</Row>
+            <Row label="Premises Use">{currentPremises.use}</Row>
+            <Row label="Responsible Person">{currentPremises.responsible_person}</Row>
+
+            <SubHeading label="Client" />
             <Row label="Client">
               {pd.client_name}
               {pd.client_address && `\n${pd.client_address}`}
             </Row>
             <Row label="Contact Name">{pd.contact_name}</Row>
             <Row label="Contact Telephone Number">{pd.contact_telephone}</Row>
+
+            <SubHeading label="Assessment context" />
             <Row label="Date of Assessment">{currentJob.assessment_date}</Row>
-            <Row label="Date of Report Completion">{jd.date_of_report_completion}</Row>
-            <Row label="Date of QA">{jd.date_of_qa}</Row>
-            <Row label="QA Name">{jd.qa_name}</Row>
-            <Row label="Date of Issue">{jd.date_of_issue}</Row>
             <Row label="Categories of persons considered by the assessment">
               {pd.categories_of_persons}
             </Row>
@@ -252,6 +247,10 @@ export default function ReportPage() {
               {pd.special_consideration_groups}
             </Row>
             <Row label="Fire Response Policy">{pd.fire_response_policy}</Row>
+            <Row label="Designated Fire Evacuation Assembly Point">
+              {pd.assembly_point}
+            </Row>
+            <Row label="Fire Loss Experience">{pd.fire_loss_experience}</Row>
             <Row label="Details of existing fire detection, warning, mitigation and escape measures">
               {currentJob.measures.length > 0 ? (
                 <ul className="list-disc ml-5 space-y-1">
@@ -263,15 +262,15 @@ export default function ReportPage() {
                 ""
               )}
             </Row>
-            <Row label="Designated Fire Evacuation Assembly Point">
-              {pd.assembly_point}
-            </Row>
-            <Row label="Fire Loss Experience">{pd.fire_loss_experience}</Row>
+
+            <SubHeading label="Authorship & timeline" />
             <Row label="Prepared by">{currentJob.assessor_name}</Row>
+            <Row label="Date of Report Completion">{jd.date_of_report_completion}</Row>
+            <Row label="Date of QA">{jd.date_of_qa}</Row>
+            <Row label="QA Name">{jd.qa_name}</Row>
             <Row label="Report Validated by">{jd.report_validated_by}</Row>
             <Row label="Report by">{jd.report_company}</Row>
-            <Row label="Premises Use">{currentPremises.use}</Row>
-            <Row label="Responsible Person">{currentPremises.responsible_person}</Row>
+            <Row label="Date of Issue">{jd.date_of_issue}</Row>
             <Row label="Recommend Review Date">{jd.review_date}</Row>
           </tbody>
         </table>
@@ -371,11 +370,6 @@ export default function ReportPage() {
             <li>The Health and Safety (Safety Signs and Signals) Regulations 1996</li>
             <li>The Health Act 2006; The Housing Act 2004</li>
           </ul>
-          <NotCaptured>
-            The exact standards list and any company-specific legal notes are
-            hard-coded boilerplate; there is no field on the job for custom
-            legal clauses.
-          </NotCaptured>
         </div>
 
         <div>
@@ -414,11 +408,9 @@ export default function ReportPage() {
               {currentJob.summary}
             </div>
           ) : (
-            <NotCaptured>
-              Narrative summary has not been generated yet. Open the
-              assessment overview and use &ldquo;Generate with AI&rdquo; under
-              Narrative summary.
-            </NotCaptured>
+            <p className="text-sm text-slate-500 italic">
+              No narrative summary recorded.
+            </p>
           )}
         </div>
 
@@ -581,26 +573,26 @@ export default function ReportPage() {
         )}
 
         {/* Record of actions taken */}
-        <div className="mt-8 break-inside-avoid">
-          <h3 className="font-semibold text-ink mb-2">Record of Actions Taken</h3>
-          <p className="text-xs text-slate-600 mb-2">
-            Any actions taken by responsible persons in accordance with the
-            assessment recommendations are detailed below:
-          </p>
-          <table className="w-full text-xs border-collapse border border-neutral-300">
-            <thead>
-              <tr className="bg-night text-white">
-                <th className="border border-neutral-300 px-2 py-1.5 text-left w-24">Date</th>
-                <th className="border border-neutral-300 px-2 py-1.5 text-left w-20">ID Ref</th>
-                <th className="border border-neutral-300 px-2 py-1.5 text-left">Actions Taken</th>
-                <th className="border border-neutral-300 px-2 py-1.5 text-left w-32">By Whom</th>
-                <th className="border border-neutral-300 px-2 py-1.5 text-left">Further Actions Required</th>
-                <th className="border border-neutral-300 px-2 py-1.5 text-left w-24">Date Due</th>
-              </tr>
-            </thead>
-            <tbody>
-              {currentJob.actions_taken.length > 0 ? (
-                currentJob.actions_taken.map((a) => (
+        {currentJob.actions_taken.length > 0 && (
+          <div className="mt-8 break-inside-avoid">
+            <h3 className="font-semibold text-ink mb-2">Record of Actions Taken</h3>
+            <p className="text-xs text-slate-600 mb-2">
+              Any actions taken by responsible persons in accordance with the
+              assessment recommendations are detailed below:
+            </p>
+            <table className="w-full text-xs border-collapse border border-neutral-300">
+              <thead>
+                <tr className="bg-night text-white">
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left w-24">Date</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left w-20">ID Ref</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left">Actions Taken</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left w-32">By Whom</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left">Further Actions Required</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left w-24">Date Due</th>
+                </tr>
+              </thead>
+              <tbody>
+                {currentJob.actions_taken.map((a) => (
                   <tr key={a.id} className="align-top">
                     <td className="border border-neutral-300 px-2 py-1.5">{a.date}</td>
                     <td className="border border-neutral-300 px-2 py-1.5 font-medium">{a.finding_ref}</td>
@@ -609,16 +601,54 @@ export default function ReportPage() {
                     <td className="border border-neutral-300 px-2 py-1.5 whitespace-pre-wrap">{a.further_actions}</td>
                     <td className="border border-neutral-300 px-2 py-1.5">{a.date_due}</td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="border border-neutral-300 px-2 py-4 text-center text-slate-500 italic">
-                    No follow-up actions recorded yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Signature block */}
+        <div className="mt-10 break-inside-avoid">
+          <h3 className="font-semibold text-ink mb-3">Declaration</h3>
+          <p className="text-xs text-slate-600 mb-4 leading-relaxed">
+            I confirm that this fire risk assessment has been carried out and
+            recorded in accordance with the scope and methodology described in
+            Section B, and that the findings and recommendations recorded above
+            represent my professional opinion based on the conditions observed
+            at the time of the assessment.
+          </p>
+          <div className="grid grid-cols-2 gap-6 text-sm">
+            <div>
+              <p className="text-xs font-medium tracking-widest uppercase text-slate-500 mb-6">
+                Assessor
+              </p>
+              <div className="border-b border-neutral-400 h-10" />
+              <div className="flex justify-between mt-2 text-xs">
+                <span className="text-slate-500">Signature</span>
+                <span className="tabular-nums text-slate-700">
+                  {currentJob.assessment_date || ""}
+                </span>
+              </div>
+              <p className="mt-3 font-medium text-ink">
+                {currentJob.assessor_name || "—"}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium tracking-widest uppercase text-slate-500 mb-6">
+                Report validated by
+              </p>
+              <div className="border-b border-neutral-400 h-10" />
+              <div className="flex justify-between mt-2 text-xs">
+                <span className="text-slate-500">Signature</span>
+                <span className="tabular-nums text-slate-700">
+                  {jd.date_of_qa || ""}
+                </span>
+              </div>
+              <p className="mt-3 font-medium text-ink">
+                {jd.report_validated_by || "—"}
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -640,15 +670,24 @@ export default function ReportPage() {
                   alt={p.src.file_name}
                   className="w-full h-48 object-cover rounded"
                 />
-                <figcaption className="text-xs text-slate-700 mt-2 whitespace-pre-line">
-                  {p.caption}
+                <figcaption className="mt-2 text-xs">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-semibold text-ink">
+                      Evidence {i + 1}
+                    </span>
+                    <span className="text-slate-500">·</span>
+                    <span className="font-medium text-slate-700">{p.ref}</span>
+                  </div>
+                  <p className="text-slate-600 mt-1 leading-snug">
+                    {p.description}
+                  </p>
                 </figcaption>
               </figure>
             ))}
           </div>
         ) : (
           <p className="text-sm text-slate-500 italic">
-            No photographs attached to findings or measures.
+            No photographs attached to findings.
           </p>
         )}
       </section>
@@ -781,10 +820,6 @@ export default function ReportPage() {
               </div>
             ))}
           </div>
-          <NotCaptured>
-            Inspection-criteria checklist items are hard-coded boilerplate and
-            not yet part of the premises/job data.
-          </NotCaptured>
         </div>
 
         {/* Appendix iii */}
@@ -799,11 +834,6 @@ export default function ReportPage() {
             fire alarm activation, the primary escape routes are via the
             common stairwells leading to the final exits.
           </p>
-          <NotCaptured>
-            Detailed evacuation recommendations (per-premises evacuation plan,
-            PEEPs, assembly-point guidance) are not modelled on the premises or
-            job beyond the single &ldquo;Fire Response Policy&rdquo; field.
-          </NotCaptured>
         </div>
 
         {/* Appendix iv */}
@@ -834,10 +864,6 @@ export default function ReportPage() {
               ))}
             </tbody>
           </table>
-          <NotCaptured>
-            Review history is not yet tracked on the premises — this table is
-            rendered empty for manual completion.
-          </NotCaptured>
         </div>
 
         {/* Appendix v */}
@@ -852,13 +878,6 @@ export default function ReportPage() {
             Scheme, the Fire Safety Order, and is certified by a traceable
             competent individual.
           </p>
-          <NotCaptured>
-            The BAFE / SSAIB certificate content (issuing organisation details,
-            BAFE registration number, certificate unique reference, signatory
-            name/job title, third-party certification body, scheme statements)
-            is not modelled on the premises, job or a global company
-            configuration.
-          </NotCaptured>
         </div>
       </section>
     </main>
