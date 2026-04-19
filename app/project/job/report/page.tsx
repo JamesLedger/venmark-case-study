@@ -4,7 +4,14 @@ import { useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/lib/context";
 import { CATEGORIES, Finding, JOB_TYPE_LABELS, MeasurePhoto } from "@/lib/types";
+import { riskColor, riskLabel } from "@/lib/risk";
 import FindingsTable from "@/components/FindingsTable";
+
+function lsLabel(n: number) {
+  if (n <= 2) return "L";
+  if (n <= 3) return "M";
+  return "H";
+}
 
 function Row({
   label,
@@ -310,7 +317,64 @@ export default function ReportPage() {
           </table>
         </div>
 
-        {/* Findings */}
+        {/* All hazards — risk assessment detail table */}
+        <h3 className="font-semibold text-slate-900 mb-2">Risk Assessment</h3>
+        {currentJob.findings.length > 0 ? (
+          <div className="mb-8 overflow-x-auto">
+            <table className="w-full text-xs border-collapse border border-slate-400">
+              <thead>
+                <tr className="bg-slate-800 text-white">
+                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold w-20">ID</th>
+                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Category</th>
+                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Location</th>
+                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Hazard Description</th>
+                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Persons Affected</th>
+                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Existing Controls</th>
+                  <th className="border border-slate-400 px-2 py-1.5 text-center font-semibold" colSpan={3}>
+                    Current Risk
+                    <div className="grid grid-cols-3 text-[10px] font-normal mt-0.5">
+                      <span>L</span><span>S</span><span>O</span>
+                    </div>
+                  </th>
+                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Recommendations</th>
+                  <th className="border border-slate-400 px-2 py-1.5 text-center font-semibold" colSpan={3}>
+                    Residual Risk
+                    <div className="grid grid-cols-3 text-[10px] font-normal mt-0.5">
+                      <span>L</span><span>S</span><span>O</span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {currentJob.findings.map((f) => (
+                  <tr key={f.id} className="align-top">
+                    <td className="border border-slate-400 px-2 py-1.5 font-medium">{f.id}</td>
+                    <td className="border border-slate-400 px-2 py-1.5">{f.category}</td>
+                    <td className="border border-slate-400 px-2 py-1.5">{f.location}</td>
+                    <td className="border border-slate-400 px-2 py-1.5">{f.hazard_description}</td>
+                    <td className="border border-slate-400 px-2 py-1.5">{f.persons_affected}</td>
+                    <td className="border border-slate-400 px-2 py-1.5">{f.existing_controls || "None."}</td>
+                    <td className="border border-slate-400 px-2 py-1.5 text-center">{lsLabel(f.current_risk.likelihood)}</td>
+                    <td className="border border-slate-400 px-2 py-1.5 text-center">{lsLabel(f.current_risk.severity)}</td>
+                    <td className={`border border-slate-400 px-2 py-1.5 text-center font-semibold ${riskColor(f.current_risk.overall)}`}>
+                      {riskLabel(f.current_risk.overall)}
+                    </td>
+                    <td className="border border-slate-400 px-2 py-1.5">{f.recommendations}</td>
+                    <td className="border border-slate-400 px-2 py-1.5 text-center">{lsLabel(f.residual_risk.likelihood)}</td>
+                    <td className="border border-slate-400 px-2 py-1.5 text-center">{lsLabel(f.residual_risk.severity)}</td>
+                    <td className={`border border-slate-400 px-2 py-1.5 text-center font-semibold ${riskColor(f.residual_risk.overall)}`}>
+                      {riskLabel(f.residual_risk.overall)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500 italic mb-8">No hazards recorded.</p>
+        )}
+
+        {/* Grouped by category — action plan */}
         <h3 className="font-semibold text-slate-900 mb-2">Record of significant findings &amp; action plan</h3>
         {orderedCategories.length > 0 ? (
           orderedCategories.map((cat, idx) => (
