@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect, ReactNode } from "react";
 import { get, set } from "idb-keyval";
 import { Premises, PremisesDetails, Job, JobType, JobDetails, WorkflowStatus, Finding, Measure, MeasurePhoto, ActionTaken, EMPTY_JOB_DETAILS, EMPTY_PREMISES_DETAILS } from "./types";
+import { SEED_PREMISES } from "./seed";
 
 type PremisesInput = {
   name: string;
@@ -76,7 +77,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       get<string | null>(IDB_PREMISES_ID),
       get<string | null>(IDB_JOB_ID),
     ]).then(([premises, premisesId, jobId]) => {
-      if (premises) {
+      if (premises === undefined) {
+        // First ever visit — seed the example premises. Subsequent loads
+        // honour whatever the user has left in IDB, including an empty list.
+        setPremisesList(SEED_PREMISES);
+      } else {
         // Normalize: older stored premises/jobs may lack newer fields.
         setPremisesList(
           premises.map((p) => ({
