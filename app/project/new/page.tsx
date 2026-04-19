@@ -28,26 +28,30 @@ export default function NewPremisesPage() {
     router.push(`/project/jobs?id=${id}`);
   }
 
-  const fields: { key: keyof typeof form; label: string }[] = [
-    { key: "name", label: "Premises Name" },
+  const fields: { key: keyof typeof form; label: string; hint?: string }[] = [
+    { key: "name", label: "Premises name", hint: "e.g. Nobel House" },
     { key: "address", label: "Address" },
-    { key: "use", label: "Premises Use" },
-    { key: "responsible_person", label: "Responsible Person" },
+    { key: "use", label: "Premises use", hint: "e.g. Residential flats" },
+    { key: "responsible_person", label: "Responsible person" },
   ];
 
   return (
-    <main className="flex-1 flex items-start justify-center pt-12">
+    <main className="flex-1 flex items-start justify-center pt-20 pb-24 px-6">
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-lg shadow-sm border border-slate-200 p-8 max-w-lg w-full"
+        className="bg-white rounded-3xl border border-neutral-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-10 max-w-xl w-full"
       >
-        <h1 className="text-lg font-semibold text-slate-900 mb-6">
-          New Premises
+        <p className="text-xs font-semibold tracking-[0.2em] uppercase text-neutral-500 mb-2">
+          New premises
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight text-ink mb-8">
+          Tell us about the property
         </h1>
-        <div className="space-y-4">
-          {fields.map(({ key, label }) => (
+
+        <div className="space-y-5">
+          {fields.map(({ key, label, hint }) => (
             <div key={key}>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                 {label}
               </label>
               {key === "address" ? (
@@ -55,14 +59,16 @@ export default function NewPremisesPage() {
                   value={form[key]}
                   onChange={(e) => update(key, e.target.value)}
                   rows={3}
-                  className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+                  placeholder={hint}
+                  className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
                 />
               ) : (
                 <input
                   type="text"
                   value={form[key]}
                   onChange={(e) => update(key, e.target.value)}
-                  className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+                  placeholder={hint}
+                  className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
                 />
               )}
             </div>
@@ -71,9 +77,9 @@ export default function NewPremisesPage() {
         <button
           type="submit"
           disabled={!allFilled}
-          className="mt-6 w-full bg-slate-800 text-white px-4 py-2.5 rounded-md text-sm font-medium hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="mt-8 w-full bg-night text-white px-5 py-3 rounded-full text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          Create Premises
+          Create premises
         </button>
       </form>
     </main>

@@ -36,10 +36,10 @@ function Row({
 }) {
   return (
     <tr className="align-top">
-      <td className="border border-slate-400 px-3 py-2 font-semibold bg-slate-800 text-white w-64">
+      <td className="border border-neutral-300 px-3 py-2 font-semibold bg-night text-white w-64">
         {label}
       </td>
-      <td className="border border-slate-400 px-3 py-2 whitespace-pre-wrap">
+      <td className="border border-neutral-300 px-3 py-2 whitespace-pre-wrap">
         {children || <span className="text-slate-300">—</span>}
       </td>
     </tr>
@@ -117,46 +117,64 @@ export default function ReportPage() {
   return (
     <main className="w-full max-w-5xl mx-auto px-8 py-8 print:max-w-full print:px-0 print:py-0">
       {/* Print button */}
-      <div className="no-print mb-6 flex gap-3">
+      <div className="no-print mb-8 flex gap-3">
         <button
           onClick={() => window.print()}
-          className="bg-slate-800 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
+          className="bg-night text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-neutral-800 transition-colors"
         >
           Print / Save as PDF
         </button>
       </div>
 
       {/* Cover */}
-      <section className="mb-12 print:break-after-page min-h-[60vh] flex flex-col items-center justify-center border-2 border-slate-800 p-10">
-        <h1 className="text-3xl font-bold text-slate-900 underline underline-offset-4 mb-10 text-center">
-          {JOB_TYPE_LABELS[currentJob.type]} Risk Assessment Report
-        </h1>
-        {coverPhoto ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={coverPhoto.data_url}
-            alt={coverPhoto.file_name}
-            className="w-80 h-52 object-cover rounded border border-slate-300 mb-6"
-          />
-        ) : (
-          <div className="w-80 h-52 flex items-center justify-center rounded border border-dashed border-slate-300 text-xs text-slate-400 mb-6">
-            No header image set for this premises
+      <section className="mb-16 print:break-after-page min-h-[85vh] flex flex-col justify-between py-16">
+        <div className="flex items-center gap-2.5 text-sm tracking-tight text-neutral-500">
+          <span className="h-2 w-2 rounded-full bg-brand shadow-[0_0_14px_rgba(212,244,121,0.55)]" />
+          <span className="font-semibold text-ink">venmark</span>
+          <span className="text-neutral-300">·</span>
+          <span>Fire Risk Assessment</span>
+        </div>
+
+        <div className="flex-1 flex flex-col justify-center">
+          {coverPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={coverPhoto.data_url}
+              alt={coverPhoto.file_name}
+              className="w-full aspect-[16/9] object-cover rounded-2xl mb-12"
+            />
+          ) : (
+            <div className="w-full aspect-[16/9] flex items-center justify-center rounded-2xl border border-dashed border-neutral-300 text-xs text-neutral-400 mb-12">
+              No header image set for this premises
+            </div>
+          )}
+          <p className="text-xs font-semibold tracking-[0.3em] uppercase text-neutral-500 mb-4">
+            {JOB_TYPE_LABELS[currentJob.type]} risk assessment
+          </p>
+          <h1 className="text-6xl font-semibold tracking-tight text-ink leading-[1.05]">
+            {currentPremises.name}
+          </h1>
+          <p className="text-xl text-neutral-500 mt-4 whitespace-pre-line">
+            {currentPremises.address}
+          </p>
+        </div>
+
+        <div className="flex items-end justify-between pt-10 border-t border-neutral-200">
+          <div>
+            <p className="text-xs font-medium tracking-widest uppercase text-neutral-400">Date</p>
+            <p className="text-lg font-semibold text-ink mt-1 tabular-nums">
+              {currentJob.assessment_date || "—"}
+            </p>
           </div>
-        )}
-        <div className="text-center text-lg font-semibold text-slate-900 whitespace-pre-line mb-6">
-          Property Address:
-          {"\n"}
-          {currentPremises.name}
-          {"\n"}
-          {currentPremises.address}
+          <div className="text-right">
+            <p className="text-xs font-medium tracking-widest uppercase text-neutral-400">Assessor</p>
+            <p className="text-lg font-semibold text-ink mt-1">
+              {currentJob.assessor_name}
+            </p>
+          </div>
         </div>
-        <div className="text-center text-base font-medium text-slate-800 mb-2">
-          Date: {currentJob.assessment_date || "—"}
-        </div>
-        <div className="text-center text-sm text-slate-600 mt-6">
-          Assessor: {currentJob.assessor_name}
-        </div>
-        <div className="w-full max-w-sm mt-6">
+
+        <div className="mt-6 no-print">
           <NotCaptured>
             Company branding/header (logo, contact), Document ID reference and
             Property UPRN are not yet modelled on the premises/job.
@@ -166,7 +184,7 @@ export default function ReportPage() {
 
       {/* Contents */}
       <section className="mb-12 print:break-after-page">
-        <h2 className="text-xl font-bold text-slate-900 mb-6">CONTENTS</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-ink mb-6">CONTENTS</h2>
         <ul className="space-y-3 text-sm">
           <li><span className="font-semibold">Section A:</span> Risk Assessment Details</li>
           <li>
@@ -202,8 +220,8 @@ export default function ReportPage() {
 
       {/* Section A */}
       <section className="mb-12 print:break-after-page">
-        <h2 className="text-xl font-bold text-slate-900 mb-4">Section A: Risk Assessment Details</h2>
-        <table className="w-full text-sm border-collapse border border-slate-400">
+        <h2 className="text-2xl font-semibold tracking-tight text-ink mb-4">Section A: Risk Assessment Details</h2>
+        <table className="w-full text-sm border-collapse border border-neutral-300">
           <tbody>
             <Row label="Type of Assessment">{JOB_TYPE_LABELS[currentJob.type]} Risk Assessment</Row>
             <Row label="Address of Property">
@@ -260,10 +278,10 @@ export default function ReportPage() {
 
       {/* Section B */}
       <section className="mb-12 print:break-after-page text-sm space-y-6">
-        <h2 className="text-xl font-bold text-slate-900">Section B: Introduction</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">Section B: Introduction</h2>
 
         <div>
-          <h3 className="font-semibold text-slate-900 mb-2">1. Purpose of the assessment</h3>
+          <h3 className="font-semibold text-ink mb-2">1. Purpose of the assessment</h3>
           <p className="text-slate-700 leading-relaxed">
             This Fire Risk Assessment has been undertaken in order to achieve an
             organised and methodical examination of the premises and the current
@@ -285,7 +303,7 @@ export default function ReportPage() {
         </div>
 
         <div>
-          <h3 className="font-semibold text-slate-900 mb-2">2. Assessment scope</h3>
+          <h3 className="font-semibold text-ink mb-2">2. Assessment scope</h3>
 
           <h4 className="font-semibold text-slate-800 mt-3 mb-1">2.1 General</h4>
           <p className="text-slate-700 leading-relaxed">
@@ -327,7 +345,7 @@ export default function ReportPage() {
         </div>
 
         <div>
-          <h3 className="font-semibold text-slate-900 mb-2">3. Legal relations</h3>
+          <h3 className="font-semibold text-ink mb-2">3. Legal relations</h3>
           <p className="text-slate-700 leading-relaxed">
             The assessment has been carried out and formally documented in
             accordance with the requirements of the{" "}
@@ -360,7 +378,7 @@ export default function ReportPage() {
         </div>
 
         <div>
-          <h3 className="font-semibold text-slate-900 mb-2">4. Approach adopted</h3>
+          <h3 className="font-semibold text-ink mb-2">4. Approach adopted</h3>
           <p className="text-slate-700 leading-relaxed">
             This report, while not replicating the format of the example pro
             forma included within PAS 79 – 2 2020, is intended to cover all of
@@ -383,62 +401,62 @@ export default function ReportPage() {
 
       {/* Section C */}
       <section className="mb-12 print:break-after-page">
-        <h2 className="text-xl font-bold text-slate-900 mb-4">
+        <h2 className="text-2xl font-semibold tracking-tight text-ink mb-4">
           Section C: Assessment of Identified Risks &amp; Recommended Actions
         </h2>
 
         {/* Ratings guide */}
         <div className="mb-6 break-inside-avoid">
-          <h3 className="font-semibold text-slate-900 mb-2">Assessment ratings guide</h3>
-          <table className="w-full text-sm border-collapse border border-slate-400">
+          <h3 className="font-semibold text-ink mb-2">Assessment ratings guide</h3>
+          <table className="w-full text-sm border-collapse border border-neutral-300">
             <tbody>
               <tr>
-                <td rowSpan={3} className="border border-slate-400 px-3 py-2 font-semibold bg-slate-800 text-white w-48 align-top">
+                <td rowSpan={3} className="border border-neutral-300 px-3 py-2 font-semibold bg-night text-white w-48 align-top">
                   Likelihood of Occurrence
                 </td>
-                <td className="border border-slate-400 px-3 py-1.5 font-semibold text-red-600 w-24">HIGH</td>
-                <td className="border border-slate-400 px-3 py-1.5">Where it is highly likely that a fire will occur</td>
+                <td className="border border-neutral-300 px-3 py-1.5 font-semibold text-red-600 w-24">HIGH</td>
+                <td className="border border-neutral-300 px-3 py-1.5">Where it is highly likely that a fire will occur</td>
               </tr>
               <tr>
-                <td className="border border-slate-400 px-3 py-1.5 font-semibold text-amber-600">MEDIUM</td>
-                <td className="border border-slate-400 px-3 py-1.5">Where there is clear potential for a fire to occur due to the issues observed</td>
+                <td className="border border-neutral-300 px-3 py-1.5 font-semibold text-amber-600">MEDIUM</td>
+                <td className="border border-neutral-300 px-3 py-1.5">Where there is clear potential for a fire to occur due to the issues observed</td>
               </tr>
               <tr>
-                <td className="border border-slate-400 px-3 py-1.5 font-semibold text-green-700">LOW</td>
-                <td className="border border-slate-400 px-3 py-1.5">Where a fire is unlikely to occur</td>
+                <td className="border border-neutral-300 px-3 py-1.5 font-semibold text-green-700">LOW</td>
+                <td className="border border-neutral-300 px-3 py-1.5">Where a fire is unlikely to occur</td>
               </tr>
               <tr>
-                <td rowSpan={3} className="border border-slate-400 px-3 py-2 font-semibold bg-slate-800 text-white align-top">
+                <td rowSpan={3} className="border border-neutral-300 px-3 py-2 font-semibold bg-night text-white align-top">
                   Severity
                 </td>
-                <td className="border border-slate-400 px-3 py-1.5 font-semibold text-red-600">HIGH</td>
-                <td className="border border-slate-400 px-3 py-1.5">Death or serious injury highly likely to occur if hazard is realised</td>
+                <td className="border border-neutral-300 px-3 py-1.5 font-semibold text-red-600">HIGH</td>
+                <td className="border border-neutral-300 px-3 py-1.5">Death or serious injury highly likely to occur if hazard is realised</td>
               </tr>
               <tr>
-                <td className="border border-slate-400 px-3 py-1.5 font-semibold text-amber-600">MEDIUM</td>
-                <td className="border border-slate-400 px-3 py-1.5">Outbreak of fire could foreseeably result in serious injury or death</td>
+                <td className="border border-neutral-300 px-3 py-1.5 font-semibold text-amber-600">MEDIUM</td>
+                <td className="border border-neutral-300 px-3 py-1.5">Outbreak of fire could foreseeably result in serious injury or death</td>
               </tr>
               <tr>
-                <td className="border border-slate-400 px-3 py-1.5 font-semibold text-green-700">LOW</td>
-                <td className="border border-slate-400 px-3 py-1.5">Significant potential for serious injury or death</td>
+                <td className="border border-neutral-300 px-3 py-1.5 font-semibold text-green-700">LOW</td>
+                <td className="border border-neutral-300 px-3 py-1.5">Significant potential for serious injury or death</td>
               </tr>
               <tr>
-                <td rowSpan={3} className="border border-slate-400 px-3 py-2 font-semibold bg-slate-800 text-white align-top">
+                <td rowSpan={3} className="border border-neutral-300 px-3 py-2 font-semibold bg-night text-white align-top">
                   Overall Risk Assessment Rating
                 </td>
-                <td className="border border-slate-400 px-3 py-1.5 font-semibold text-red-600">HIGH</td>
-                <td className="border border-slate-400 px-3 py-1.5">Significant risk(s) requiring urgent action</td>
+                <td className="border border-neutral-300 px-3 py-1.5 font-semibold text-red-600">HIGH</td>
+                <td className="border border-neutral-300 px-3 py-1.5">Significant risk(s) requiring urgent action</td>
               </tr>
               <tr>
-                <td className="border border-slate-400 px-3 py-1.5 font-semibold text-amber-600">MEDIUM</td>
-                <td className="border border-slate-400 px-3 py-1.5">Area(s) of concern requiring essential action to be taken to reduce the risk</td>
+                <td className="border border-neutral-300 px-3 py-1.5 font-semibold text-amber-600">MEDIUM</td>
+                <td className="border border-neutral-300 px-3 py-1.5">Area(s) of concern requiring essential action to be taken to reduce the risk</td>
               </tr>
               <tr>
-                <td className="border border-slate-400 px-3 py-1.5 font-semibold text-green-700">LOW</td>
-                <td className="border border-slate-400 px-3 py-1.5">No major additional fire precautions required. Maintain existing controls</td>
+                <td className="border border-neutral-300 px-3 py-1.5 font-semibold text-green-700">LOW</td>
+                <td className="border border-neutral-300 px-3 py-1.5">No major additional fire precautions required. Maintain existing controls</td>
               </tr>
               <tr>
-                <td colSpan={3} className="border border-slate-400 px-3 py-1.5 bg-slate-50 text-xs">
+                <td colSpan={3} className="border border-neutral-300 px-3 py-1.5 bg-slate-50 text-xs">
                   Abbreviations used in the action plan: <span className="font-semibold text-red-600">H</span>,{" "}
                   <span className="font-semibold text-amber-600">M</span>,{" "}
                   <span className="font-semibold text-green-700">L</span>. L = likelihood, S = severity, O = overall.
@@ -450,7 +468,7 @@ export default function ReportPage() {
 
         {/* Overall risk rating statement + keys */}
         <div className="mb-6 break-inside-avoid text-sm space-y-3">
-          <h3 className="font-semibold text-slate-900">Overall risk rating</h3>
+          <h3 className="font-semibold text-ink">Overall risk rating</h3>
           {currentJob.findings.length > 0 ? (
             <>
               <p className="text-slate-700">
@@ -466,7 +484,7 @@ export default function ReportPage() {
             <p className="text-slate-500 italic">No hazards recorded — overall risk rating cannot be derived.</p>
           )}
 
-          <h4 className="font-semibold text-slate-900 mt-4">Orientation</h4>
+          <h4 className="font-semibold text-ink mt-4">Orientation</h4>
           <p className="text-slate-700">
             All location references are recorded from the perspective of facing
             toward the building from the outside. LHS = Left Hand Side, RHS = Right Hand Side.
@@ -474,26 +492,26 @@ export default function ReportPage() {
         </div>
 
         {/* All hazards — risk assessment detail table */}
-        <h3 className="font-semibold text-slate-900 mb-2">Risk Assessment</h3>
+        <h3 className="font-semibold text-ink mb-2">Risk Assessment</h3>
         {currentJob.findings.length > 0 ? (
           <div className="mb-8 overflow-x-auto">
-            <table className="w-full text-xs border-collapse border border-slate-400">
+            <table className="w-full text-xs border-collapse border border-neutral-300">
               <thead>
-                <tr className="bg-slate-800 text-white">
-                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold w-20">ID</th>
-                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Category</th>
-                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Location</th>
-                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Hazard Description</th>
-                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Persons Affected</th>
-                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Existing Controls</th>
-                  <th className="border border-slate-400 px-2 py-1.5 text-center font-semibold" colSpan={3}>
+                <tr className="bg-night text-white">
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left font-semibold w-20">ID</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left font-semibold">Category</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left font-semibold">Location</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left font-semibold">Hazard Description</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left font-semibold">Persons Affected</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left font-semibold">Existing Controls</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-center font-semibold" colSpan={3}>
                     Current Risk
                     <div className="grid grid-cols-3 text-[10px] font-normal mt-0.5">
                       <span>L</span><span>S</span><span>O</span>
                     </div>
                   </th>
-                  <th className="border border-slate-400 px-2 py-1.5 text-left font-semibold">Recommendations</th>
-                  <th className="border border-slate-400 px-2 py-1.5 text-center font-semibold" colSpan={3}>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-left font-semibold">Recommendations</th>
+                  <th className="border border-neutral-300 px-2 py-1.5 text-center font-semibold" colSpan={3}>
                     Residual Risk
                     <div className="grid grid-cols-3 text-[10px] font-normal mt-0.5">
                       <span>L</span><span>S</span><span>O</span>
@@ -504,21 +522,21 @@ export default function ReportPage() {
               <tbody>
                 {currentJob.findings.map((f) => (
                   <tr key={f.id} className="align-top">
-                    <td className="border border-slate-400 px-2 py-1.5 font-medium">{f.id}</td>
-                    <td className="border border-slate-400 px-2 py-1.5">{f.category}</td>
-                    <td className="border border-slate-400 px-2 py-1.5">{f.location}</td>
-                    <td className="border border-slate-400 px-2 py-1.5">{f.hazard_description}</td>
-                    <td className="border border-slate-400 px-2 py-1.5">{f.persons_affected}</td>
-                    <td className="border border-slate-400 px-2 py-1.5">{f.existing_controls || "None."}</td>
-                    <td className="border border-slate-400 px-2 py-1.5 text-center">{lsLabel(f.current_risk.likelihood)}</td>
-                    <td className="border border-slate-400 px-2 py-1.5 text-center">{lsLabel(f.current_risk.severity)}</td>
-                    <td className={`border border-slate-400 px-2 py-1.5 text-center font-semibold ${riskColor(f.current_risk.overall)}`}>
+                    <td className="border border-neutral-300 px-2 py-1.5 font-medium">{f.id}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5">{f.category}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5">{f.location}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5">{f.hazard_description}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5">{f.persons_affected}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5">{f.existing_controls || "None."}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5 text-center">{lsLabel(f.current_risk.likelihood)}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5 text-center">{lsLabel(f.current_risk.severity)}</td>
+                    <td className={`border border-neutral-300 px-2 py-1.5 text-center font-semibold ${riskColor(f.current_risk.overall)}`}>
                       {riskLabel(f.current_risk.overall)}
                     </td>
-                    <td className="border border-slate-400 px-2 py-1.5">{f.recommendations}</td>
-                    <td className="border border-slate-400 px-2 py-1.5 text-center">{lsLabel(f.residual_risk.likelihood)}</td>
-                    <td className="border border-slate-400 px-2 py-1.5 text-center">{lsLabel(f.residual_risk.severity)}</td>
-                    <td className={`border border-slate-400 px-2 py-1.5 text-center font-semibold ${riskColor(f.residual_risk.overall)}`}>
+                    <td className="border border-neutral-300 px-2 py-1.5">{f.recommendations}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5 text-center">{lsLabel(f.residual_risk.likelihood)}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5 text-center">{lsLabel(f.residual_risk.severity)}</td>
+                    <td className={`border border-neutral-300 px-2 py-1.5 text-center font-semibold ${riskColor(f.residual_risk.overall)}`}>
                       {riskLabel(f.residual_risk.overall)}
                     </td>
                   </tr>
@@ -531,7 +549,7 @@ export default function ReportPage() {
         )}
 
         {/* Grouped by category — action plan */}
-        <h3 className="font-semibold text-slate-900 mb-2">Record of significant findings &amp; action plan</h3>
+        <h3 className="font-semibold text-ink mb-2">Record of significant findings &amp; action plan</h3>
         {orderedCategories.length > 0 ? (
           orderedCategories.map((cat, idx) => (
             <FindingsTable
@@ -547,37 +565,37 @@ export default function ReportPage() {
 
         {/* Record of actions taken */}
         <div className="mt-8 break-inside-avoid">
-          <h3 className="font-semibold text-slate-900 mb-2">Record of Actions Taken</h3>
+          <h3 className="font-semibold text-ink mb-2">Record of Actions Taken</h3>
           <p className="text-xs text-slate-600 mb-2">
             Any actions taken by responsible persons in accordance with the
             assessment recommendations are detailed below:
           </p>
-          <table className="w-full text-xs border-collapse border border-slate-400">
+          <table className="w-full text-xs border-collapse border border-neutral-300">
             <thead>
-              <tr className="bg-slate-800 text-white">
-                <th className="border border-slate-400 px-2 py-1.5 text-left w-24">Date</th>
-                <th className="border border-slate-400 px-2 py-1.5 text-left w-20">ID Ref</th>
-                <th className="border border-slate-400 px-2 py-1.5 text-left">Actions Taken</th>
-                <th className="border border-slate-400 px-2 py-1.5 text-left w-32">By Whom</th>
-                <th className="border border-slate-400 px-2 py-1.5 text-left">Further Actions Required</th>
-                <th className="border border-slate-400 px-2 py-1.5 text-left w-24">Date Due</th>
+              <tr className="bg-night text-white">
+                <th className="border border-neutral-300 px-2 py-1.5 text-left w-24">Date</th>
+                <th className="border border-neutral-300 px-2 py-1.5 text-left w-20">ID Ref</th>
+                <th className="border border-neutral-300 px-2 py-1.5 text-left">Actions Taken</th>
+                <th className="border border-neutral-300 px-2 py-1.5 text-left w-32">By Whom</th>
+                <th className="border border-neutral-300 px-2 py-1.5 text-left">Further Actions Required</th>
+                <th className="border border-neutral-300 px-2 py-1.5 text-left w-24">Date Due</th>
               </tr>
             </thead>
             <tbody>
               {currentJob.actions_taken.length > 0 ? (
                 currentJob.actions_taken.map((a) => (
                   <tr key={a.id} className="align-top">
-                    <td className="border border-slate-400 px-2 py-1.5">{a.date}</td>
-                    <td className="border border-slate-400 px-2 py-1.5 font-medium">{a.finding_ref}</td>
-                    <td className="border border-slate-400 px-2 py-1.5 whitespace-pre-wrap">{a.action}</td>
-                    <td className="border border-slate-400 px-2 py-1.5">{a.by_whom}</td>
-                    <td className="border border-slate-400 px-2 py-1.5 whitespace-pre-wrap">{a.further_actions}</td>
-                    <td className="border border-slate-400 px-2 py-1.5">{a.date_due}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5">{a.date}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5 font-medium">{a.finding_ref}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5 whitespace-pre-wrap">{a.action}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5">{a.by_whom}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5 whitespace-pre-wrap">{a.further_actions}</td>
+                    <td className="border border-neutral-300 px-2 py-1.5">{a.date_due}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="border border-slate-400 px-2 py-4 text-center text-slate-500 italic">
+                  <td colSpan={6} className="border border-neutral-300 px-2 py-4 text-center text-slate-500 italic">
                     No follow-up actions recorded yet.
                   </td>
                 </tr>
@@ -589,7 +607,7 @@ export default function ReportPage() {
 
       {/* Section D */}
       <section className="mb-12 print:break-after-page">
-        <h2 className="text-xl font-bold text-slate-900 mb-4">
+        <h2 className="text-2xl font-semibold tracking-tight text-ink mb-4">
           Section D: Photographic Evidence of Significant Findings
         </h2>
         {evidencePhotos.length > 0 ? (
@@ -597,7 +615,7 @@ export default function ReportPage() {
             {evidencePhotos.map((p, i) => (
               <figure
                 key={`${p.src.id}-${i}`}
-                className="border border-slate-300 rounded p-3 break-inside-avoid"
+                className="border border-neutral-300 rounded p-3 break-inside-avoid"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -620,29 +638,29 @@ export default function ReportPage() {
 
       {/* Section E */}
       <section className="space-y-10">
-        <h2 className="text-xl font-bold text-slate-900">Section E: Appendices</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-ink">Section E: Appendices</h2>
 
         {/* Appendix i */}
         <div className="print:break-before-page">
-          <h3 className="font-semibold text-slate-900 mb-2">
+          <h3 className="font-semibold text-ink mb-2">
             Appendix i: Fire Equipment in Place in the Common Areas at the Time of the Assessment
           </h3>
           {measuresWithPhotos.length > 0 ? (
-            <table className="w-full text-sm border-collapse border border-slate-400">
+            <table className="w-full text-sm border-collapse border border-neutral-300">
               <thead>
-                <tr className="bg-slate-800 text-white">
-                  <th className="border border-slate-400 px-3 py-2 text-left font-semibold w-1/2">Description and Locations</th>
-                  <th className="border border-slate-400 px-3 py-2 text-left font-semibold">Photographs</th>
+                <tr className="bg-night text-white">
+                  <th className="border border-neutral-300 px-3 py-2 text-left font-semibold w-1/2">Description and Locations</th>
+                  <th className="border border-neutral-300 px-3 py-2 text-left font-semibold">Photographs</th>
                 </tr>
               </thead>
               <tbody>
                 {measuresWithPhotos.map((m) => (
                   <tr key={m.id} className="align-top">
-                    <td className="border border-slate-400 px-3 py-2 whitespace-pre-wrap">
+                    <td className="border border-neutral-300 px-3 py-2 whitespace-pre-wrap">
                       <div className="font-medium text-slate-500 text-xs mb-1">{m.ref}</div>
                       {m.description}
                     </td>
-                    <td className="border border-slate-400 px-3 py-2">
+                    <td className="border border-neutral-300 px-3 py-2">
                       <div className="flex flex-wrap gap-2">
                         {(m.photos ?? []).map((p) => (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -650,7 +668,7 @@ export default function ReportPage() {
                             key={p.id}
                             src={p.data_url}
                             alt={p.file_name}
-                            className="w-32 h-24 object-cover rounded border border-slate-300"
+                            className="w-32 h-24 object-cover rounded border border-neutral-300"
                           />
                         ))}
                       </div>
@@ -671,7 +689,7 @@ export default function ReportPage() {
 
         {/* Appendix ii */}
         <div className="print:break-before-page text-sm">
-          <h3 className="font-semibold text-slate-900 mb-2">
+          <h3 className="font-semibold text-ink mb-2">
             Appendix ii: Fire Risk Assessment Inspection Criteria
           </h3>
           <p className="text-slate-700 leading-relaxed mb-3">
@@ -737,10 +755,10 @@ export default function ReportPage() {
               ]},
             ].map((group) => (
               <div key={group.heading} className="break-inside-avoid">
-                <h4 className="font-semibold text-slate-900 bg-amber-100 px-2 py-1 border border-slate-400">
+                <h4 className="font-semibold text-ink bg-amber-100 px-2 py-1 border border-neutral-300">
                   {group.heading}
                 </h4>
-                <ul className="border border-t-0 border-slate-400 px-6 py-2 list-disc space-y-0.5 text-slate-700">
+                <ul className="border border-t-0 border-neutral-300 px-6 py-2 list-disc space-y-0.5 text-slate-700">
                   {group.items.map((q) => <li key={q}>{q}</li>)}
                 </ul>
               </div>
@@ -754,7 +772,7 @@ export default function ReportPage() {
 
         {/* Appendix iii */}
         <div className="print:break-before-page text-sm">
-          <h3 className="font-semibold text-slate-900 mb-2">
+          <h3 className="font-semibold text-ink mb-2">
             Appendix iii: Emergency Evacuation Recommendations
           </h3>
           <p className="text-slate-700 leading-relaxed">
@@ -773,7 +791,7 @@ export default function ReportPage() {
 
         {/* Appendix iv */}
         <div className="print:break-before-page">
-          <h3 className="font-semibold text-slate-900 mb-2">
+          <h3 className="font-semibold text-ink mb-2">
             Appendix iv: Assessment Review Record
           </h3>
           <p className="text-xs text-slate-600 mb-2">
@@ -781,20 +799,20 @@ export default function ReportPage() {
             basis, or as a result of significant incidents/changes, is an
             essential part of the process.
           </p>
-          <table className="w-full text-sm border-collapse border border-slate-400">
+          <table className="w-full text-sm border-collapse border border-neutral-300">
             <thead>
-              <tr className="bg-slate-800 text-white">
-                <th className="border border-slate-400 px-3 py-2 text-left w-40">Date</th>
-                <th className="border border-slate-400 px-3 py-2 text-left">Comments</th>
-                <th className="border border-slate-400 px-3 py-2 text-left w-40">Signature</th>
+              <tr className="bg-night text-white">
+                <th className="border border-neutral-300 px-3 py-2 text-left w-40">Date</th>
+                <th className="border border-neutral-300 px-3 py-2 text-left">Comments</th>
+                <th className="border border-neutral-300 px-3 py-2 text-left w-40">Signature</th>
               </tr>
             </thead>
             <tbody>
               {Array.from({ length: 8 }).map((_, i) => (
                 <tr key={i}>
-                  <td className="border border-slate-400 px-3 py-4">&nbsp;</td>
-                  <td className="border border-slate-400 px-3 py-4">&nbsp;</td>
-                  <td className="border border-slate-400 px-3 py-4">&nbsp;</td>
+                  <td className="border border-neutral-300 px-3 py-4">&nbsp;</td>
+                  <td className="border border-neutral-300 px-3 py-4">&nbsp;</td>
+                  <td className="border border-neutral-300 px-3 py-4">&nbsp;</td>
                 </tr>
               ))}
             </tbody>
@@ -807,7 +825,7 @@ export default function ReportPage() {
 
         {/* Appendix v */}
         <div className="print:break-before-page text-sm">
-          <h3 className="font-semibold text-slate-900 mb-2">
+          <h3 className="font-semibold text-ink mb-2">
             Appendix v: BAFE Certificate of Conformity
           </h3>
           <p className="text-slate-700 leading-relaxed">

@@ -43,28 +43,31 @@ export default function NewJobPage() {
   }
 
   return (
-    <main className="flex-1 flex items-start justify-center pt-12">
+    <main className="flex-1 flex items-start justify-center pt-20 pb-24 px-6">
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-lg shadow-sm border border-slate-200 p-8 max-w-lg w-full"
+        className="bg-white rounded-3xl border border-neutral-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-10 max-w-xl w-full"
       >
-        <h1 className="text-xl font-semibold text-slate-900 mb-4">
-          New Job
+        <p className="text-xs font-semibold tracking-[0.2em] uppercase text-neutral-500 mb-2">
+          New job
+        </p>
+        <h1 className="text-3xl font-semibold tracking-tight text-ink mb-6">
+          Start an assessment
         </h1>
 
-        <div className="mb-6">
+        <div className="mb-8">
           <PremisesSummary premises={currentPremises} />
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Job Type
+            <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+              Job type
             </label>
             <select
               value={form.type}
               onChange={(e) => setForm((prev) => ({ ...prev, type: e.target.value as JobType }))}
-              className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
             >
               {Object.entries(JOB_TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -74,34 +77,34 @@ export default function NewJobPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Assessment Date
+            <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+              Assessment date
             </label>
             <input
               type="date"
               value={form.assessment_date}
               onChange={(e) => setForm((prev) => ({ ...prev, assessment_date: e.target.value }))}
-              className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Assessor Name
+            <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+              Assessor
             </label>
             <input
               type="text"
               value={form.assessor_name}
               onChange={(e) => setForm((prev) => ({ ...prev, assessor_name: e.target.value }))}
-              className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
             />
           </div>
         </div>
         <button
           type="submit"
           disabled={!form.assessor_name.trim() || !form.assessment_date.trim()}
-          className="mt-6 w-full bg-slate-800 text-white px-4 py-2.5 rounded-md text-sm font-medium hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="mt-8 w-full bg-night text-white px-5 py-3 rounded-full text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          Create Job
+          Create job
         </button>
       </form>
     </main>

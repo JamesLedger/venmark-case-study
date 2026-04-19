@@ -18,35 +18,39 @@ export default function ActionsSection({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          Follow-up Actions
-          {actions.length > 0 && (
-            <span className="text-xs font-normal text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">
-              {actions.length}
-            </span>
-          )}
-        </h2>
+      <div className="flex items-end justify-between mb-5">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.2em] uppercase text-neutral-500 mb-1.5">
+            Follow-up actions
+            {actions.length > 0 && (
+              <span className="ml-2 font-normal text-neutral-400 normal-case tracking-normal">
+                {actions.length}
+              </span>
+            )}
+          </p>
+          <h2 className="text-xl font-semibold tracking-tight text-ink">
+            What&rsquo;s been done since
+          </h2>
+        </div>
         <button
           onClick={onAdd}
-          className="bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
+          className="bg-night text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-neutral-800 transition-colors"
         >
           Add action
         </button>
       </div>
 
       {actions.length === 0 ? (
-        <div className="bg-white border border-dashed border-slate-300 rounded-lg p-8 text-center mb-4">
-          <p className="text-slate-600 text-sm font-medium">
+        <div className="rounded-3xl border border-dashed border-neutral-300 bg-white/60 p-12 text-center mb-4">
+          <p className="text-ink text-base font-medium">
             No actions recorded yet
           </p>
-          <p className="text-slate-400 text-xs mt-1">
-            Log remediation steps taken against hazard findings
+          <p className="text-neutral-500 text-sm mt-1.5">
+            Log remediation steps taken against hazard findings.
           </p>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+        <div className="bg-white border border-neutral-200/80 rounded-2xl overflow-hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80">

@@ -10,8 +10,8 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Site Assessments",
-  description: "Site assessment report tool",
+  title: "Venmark — Assessments",
+  description: "Fire risk assessment authoring tool",
 };
 
 export default function RootLayout({

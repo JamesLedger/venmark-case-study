@@ -282,31 +282,20 @@ export default function HazardsSection({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-slate-400"
-          >
-            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-            <line x1="12" y1="9" x2="12" y2="13" />
-            <line x1="12" y1="17" x2="12.01" y2="17" />
-          </svg>
-          Hazards
-          {findings.length > 0 && (
-            <span className="text-xs font-normal text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">
-              {findings.length}
-            </span>
-          )}
-        </h2>
+      <div className="flex items-end justify-between mb-5">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.2em] uppercase text-neutral-500 mb-1.5">
+            Hazards
+            {findings.length > 0 && (
+              <span className="ml-2 font-normal text-neutral-400 normal-case tracking-normal">
+                {findings.length}
+              </span>
+            )}
+          </p>
+          <h2 className="text-xl font-semibold tracking-tight text-ink">
+            What we found on site
+          </h2>
+        </div>
         <div className="flex items-center gap-2">
           <input
             ref={imageInputRef}
@@ -317,7 +306,7 @@ export default function HazardsSection({
           />
           <button
             onClick={() => imageInputRef.current?.click()}
-            className="bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors inline-flex items-center gap-1.5"
+            className="bg-night text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-neutral-800 transition-colors inline-flex items-center gap-1.5"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -339,7 +328,7 @@ export default function HazardsSection({
           {!showForm && (
             <button
               onClick={() => setShowForm(true)}
-              className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
+              className="border border-neutral-300 text-neutral-700 px-4 py-2 rounded-full text-sm font-medium hover:bg-neutral-50 transition-colors"
             >
               Add manually
             </button>
@@ -348,7 +337,7 @@ export default function HazardsSection({
       </div>
 
       {(findings.length > 0 || pendingExtractions.length > 0) ? (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto mb-6 shadow-sm">
+        <div className="bg-white border border-neutral-200/80 rounded-2xl overflow-x-auto mb-6">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80">
@@ -425,12 +414,12 @@ export default function HazardsSection({
         </div>
       ) : (
         !showForm && (
-          <div className="bg-white border border-dashed border-slate-300 rounded-lg p-8 text-center mb-6">
-            <p className="text-slate-600 text-sm font-medium">
+          <div className="rounded-3xl border border-dashed border-neutral-300 bg-white/60 p-12 text-center mb-6">
+            <p className="text-ink text-base font-medium">
               No hazards recorded yet
             </p>
-            <p className="text-slate-400 text-xs mt-1">
-              Add hazards manually or generate them from photos
+            <p className="text-neutral-500 text-sm mt-1.5">
+              Add hazards manually or generate them from images.
             </p>
           </div>
         )
@@ -439,7 +428,7 @@ export default function HazardsSection({
       {showForm && (
         <form
           onSubmit={handleAddHazard}
-          className="bg-white border border-slate-200 rounded-lg p-6 mb-6"
+          className="bg-white border border-neutral-200/80 rounded-2xl p-6 mb-6"
         >
           <h3 className="text-sm font-semibold text-slate-900 mb-4">
             New Hazard
@@ -453,7 +442,7 @@ export default function HazardsSection({
               <select
                 value={form.category}
                 onChange={(e) => update("category", e.target.value)}
-                className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+                className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -471,7 +460,7 @@ export default function HazardsSection({
                 placeholder="e.g. 3rd floor corridor"
                 value={form.location}
                 onChange={(e) => update("location", e.target.value)}
-                className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+                className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
               />
             </div>
           </div>
@@ -484,7 +473,7 @@ export default function HazardsSection({
               rows={2}
               value={form.hazard_description}
               onChange={(e) => update("hazard_description", e.target.value)}
-              className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
             />
           </div>
 
@@ -497,7 +486,7 @@ export default function HazardsSection({
                 rows={2}
                 value={form.persons_affected}
                 onChange={(e) => update("persons_affected", e.target.value)}
-                className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+                className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
               />
             </div>
             <div>
@@ -508,7 +497,7 @@ export default function HazardsSection({
                 rows={2}
                 value={form.existing_controls}
                 onChange={(e) => update("existing_controls", e.target.value)}
-                className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+                className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
               />
             </div>
           </div>
@@ -577,7 +566,7 @@ export default function HazardsSection({
               rows={2}
               value={form.recommendations}
               onChange={(e) => update("recommendations", e.target.value)}
-              className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
             />
           </div>
 
@@ -585,7 +574,7 @@ export default function HazardsSection({
             <button
               type="submit"
               disabled={!formValid}
-              className="bg-slate-800 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="bg-night text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               Save hazard
             </button>
@@ -595,7 +584,7 @@ export default function HazardsSection({
                 setShowForm(false);
                 setForm(emptyForm());
               }}
-              className="border border-slate-300 text-slate-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
+              className="border border-neutral-300 text-neutral-700 px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-50 transition-colors"
             >
               Cancel
             </button>
