@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useCallback, useMemo, useEffect, ReactNode } from "react";
 import { get, set } from "idb-keyval";
-import { Premises, Job, JobType, JobDetails, WorkflowStatus, Finding, Measure, MeasurePhoto, PhotoAnalysis, EMPTY_JOB_DETAILS } from "./types";
+import { Premises, PremisesDetails, Job, JobType, JobDetails, WorkflowStatus, Finding, Measure, MeasurePhoto, PhotoAnalysis, EMPTY_JOB_DETAILS, EMPTY_PREMISES_DETAILS } from "./types";
 
 type PremisesInput = {
   name: string;
@@ -28,6 +28,7 @@ type AppContextType = {
   selectPremises: (id: string) => void;
   deletePremises: (id: string) => void;
   updatePremises: (fields: Partial<PremisesInput>) => void;
+  updatePremisesDetails: (fields: Partial<PremisesDetails>) => void;
 
   // Job actions
   createJob: (input: JobInput) => string;
@@ -75,7 +76,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       get<string | null>(IDB_PREMISES_ID),
       get<string | null>(IDB_JOB_ID),
     ]).then(([premises, premisesId, jobId]) => {
-      if (premises) setPremisesList(premises);
+      if (premises) {
+        // Normalize: older stored premises may lack `details`.
+        setPremisesList(
+          premises.map((p) => ({
+            ...p,
+            details: { ...EMPTY_PREMISES_DETAILS, ...(p.details ?? {}) },
+          }))
+        );
+      }
       if (premisesId !== undefined) setCurrentPremisesId(premisesId ?? null);
       if (jobId !== undefined) setCurrentJobId(jobId ?? null);
       setReady(true);
@@ -102,9 +111,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // --- Premises actions ---
 
-  const createPremises = useCallback((details: PremisesInput) => {
+  const createPremises = useCallback((input: PremisesInput) => {
     const id = crypto.randomUUID();
-    setPremisesList((prev) => [...prev, { id, ...details, jobs: [] }]);
+    setPremisesList((prev) => [
+      ...prev,
+      { id, ...input, details: { ...EMPTY_PREMISES_DETAILS }, jobs: [] },
+    ]);
     setCurrentPremisesId(id);
     setCurrentJobId(null);
     return id;
@@ -130,6 +142,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (fields: Partial<PremisesInput>) => {
       setPremisesList((prev) =>
         prev.map((p) => (p.id === currentPremisesId ? { ...p, ...fields } : p))
+      );
+    },
+    [currentPremisesId]
+  );
+
+  const updatePremisesDetails = useCallback(
+    (fields: Partial<PremisesDetails>) => {
+      setPremisesList((prev) =>
+        prev.map((p) =>
+          p.id === currentPremisesId
+            ? { ...p, details: { ...p.details, ...fields } }
+            : p
+        )
       );
     },
     [currentPremisesId]
@@ -377,6 +402,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         selectPremises,
         deletePremises,
         updatePremises,
+        updatePremisesDetails,
         createJob,
         selectJob,
         selectJobById,

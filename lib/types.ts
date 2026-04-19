@@ -4,7 +4,45 @@ export type Premises = {
   address: string;
   use: string;
   responsible_person: string;
+  details: PremisesDetails;
   jobs: Job[];
+};
+
+/**
+ * Details that belong to the premises (client, assessment context) rather
+ * than to an individual job. Shared across all jobs on a premises.
+ */
+export type PremisesDetails = {
+  // Building
+  property_description: string;
+
+  // Client
+  client_name: string;
+  client_address: string;
+  contact_name: string;
+  contact_telephone: string;
+
+  // Assessment context
+  categories_of_persons: string; // e.g. "Residents, Staff, Visitors, Contractors"
+  approximate_sleeping_numbers: string;
+  special_consideration_groups: string;
+  fire_response_policy: string; // e.g. "Stay Put" | "Simultaneous Evacuation"
+  assembly_point: string;
+  fire_loss_experience: string;
+};
+
+export const EMPTY_PREMISES_DETAILS: PremisesDetails = {
+  property_description: "",
+  client_name: "",
+  client_address: "",
+  contact_name: "",
+  contact_telephone: "",
+  categories_of_persons: "",
+  approximate_sleeping_numbers: "",
+  special_consideration_groups: "",
+  fire_response_policy: "",
+  assembly_point: "",
+  fire_loss_experience: "",
 };
 
 export type JobType = "fire";
@@ -35,15 +73,6 @@ export const WORKFLOW_STATUS_COLORS: Record<WorkflowStatus, string> = {
  * default to "" on job creation.
  */
 export type JobDetails = {
-  // Building
-  property_description: string;
-
-  // Client
-  client_name: string;
-  client_address: string;
-  contact_name: string;
-  contact_telephone: string;
-
   // Report dates (separate from the on-site assessment_date)
   date_of_report_completion: string;
   date_of_qa: string;
@@ -54,23 +83,9 @@ export type JobDetails = {
   qa_name: string;
   report_validated_by: string;
   report_company: string;
-
-  // Assessment context
-  categories_of_persons: string; // e.g. "Residents, Staff, Visitors, Contractors"
-  approximate_sleeping_numbers: string;
-  special_consideration_groups: string;
-  fire_response_policy: string; // e.g. "Stay Put" | "Simultaneous Evacuation"
-  existing_fire_measures: string; // narrative of detection/suppression/escape systems
-  assembly_point: string;
-  fire_loss_experience: string;
 };
 
 export const EMPTY_JOB_DETAILS: JobDetails = {
-  property_description: "",
-  client_name: "",
-  client_address: "",
-  contact_name: "",
-  contact_telephone: "",
   date_of_report_completion: "",
   date_of_qa: "",
   date_of_issue: "",
@@ -78,13 +93,6 @@ export const EMPTY_JOB_DETAILS: JobDetails = {
   qa_name: "",
   report_validated_by: "",
   report_company: "",
-  categories_of_persons: "",
-  approximate_sleeping_numbers: "",
-  special_consideration_groups: "",
-  fire_response_policy: "",
-  existing_fire_measures: "",
-  assembly_point: "",
-  fire_loss_experience: "",
 };
 
 /** Image uploaded directly against a measure (stored as data URL). */

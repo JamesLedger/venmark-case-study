@@ -11,7 +11,7 @@ export default function NewPremisesPage() {
   const [form, setForm] = useState({
     name: "",
     address: "",
-    use: "Purpose-built block of flats",
+    use: "",
     responsible_person: "",
   });
 

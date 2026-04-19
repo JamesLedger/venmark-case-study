@@ -317,7 +317,7 @@ export default function HazardsSection({
           />
           <button
             onClick={() => imageInputRef.current?.click()}
-            className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors inline-flex items-center gap-1.5"
+            className="bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors inline-flex items-center gap-1.5"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -339,9 +339,9 @@ export default function HazardsSection({
           {!showForm && (
             <button
               onClick={() => setShowForm(true)}
-              className="bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-700 transition-colors"
+              className="border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
             >
-              Add hazard
+              Add manually
             </button>
           )}
         </div>

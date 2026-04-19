@@ -11,11 +11,12 @@ import {
   WORKFLOW_STATUS_COLORS,
 } from "@/lib/types";
 import PremisesSummary from "@/components/PremisesSummary";
+import PremisesDetailsForm from "@/components/PremisesDetailsForm";
 
 export default function PremisesJobsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { premisesList, currentPremises, selectPremises, selectJob, deleteJob, setWorkflowStatus } = useApp();
+  const { premisesList, currentPremises, selectPremises, selectJob, deleteJob, setWorkflowStatus, updatePremisesDetails } = useApp();
 
   const paramId = searchParams.get("id");
 
@@ -42,6 +43,19 @@ export default function PremisesJobsPage() {
   return (
     <main className="w-full max-w-7xl mx-auto px-8 py-8">
       <PremisesSummary premises={currentPremises} />
+
+      <details className="bg-white border border-slate-200 rounded-lg shadow-sm mt-6 group">
+        <summary className="px-6 py-4 text-sm font-semibold text-slate-900 cursor-pointer select-none list-none flex items-center justify-between">
+          <span className="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Premises Details
+          </span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-400 group-open:rotate-180 transition-transform"><polyline points="6 9 12 15 18 9"/></svg>
+        </summary>
+        <div className="px-6 pb-6 border-t border-slate-100">
+          <PremisesDetailsForm details={currentPremises.details} onChange={updatePremisesDetails} />
+        </div>
+      </details>
 
       <div className="flex items-center justify-between mt-8 mb-4">
         <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
