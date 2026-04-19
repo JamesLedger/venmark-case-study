@@ -81,12 +81,6 @@ export default function ReportPage() {
         >
           Print / Save as PDF
         </button>
-        <button
-          onClick={() => router.push(`/project/job/photos?id=${currentJob.id}`)}
-          className="border border-slate-300 text-slate-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
-        >
-          Back to Photos
-        </button>
       </div>
 
       {/* Cover Block */}

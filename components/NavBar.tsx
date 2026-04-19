@@ -32,9 +32,7 @@ export default function NavBar() {
         label: `${JOB_TYPE_LABELS[currentJob.type]} Assessment`,
         href: `/project/job/overview?id=${currentJob.id}`,
       });
-      if (pathname === "/project/job/photos") {
-        crumbs.push({ label: "Photos", href: `/project/job/photos?id=${currentJob.id}` });
-      } else if (pathname === "/project/job/report") {
+      if (pathname === "/project/job/report") {
         crumbs.push({ label: "Report", href: `/project/job/report?id=${currentJob.id}` });
       }
     }
