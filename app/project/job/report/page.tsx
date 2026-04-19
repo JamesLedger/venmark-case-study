@@ -199,6 +199,7 @@ export default function ReportPage() {
           <li>
             <span className="font-semibold">Section C:</span> Assessment of Identified Risks &amp; Recommended Actions
             <ul className="list-disc ml-10 mt-1 space-y-0.5 text-slate-700">
+              <li>Findings overview</li>
               <li>Assessment ratings guide</li>
               <li>Record of significant findings &amp; action plan</li>
               <li>Record of actions taken</li>
@@ -404,6 +405,22 @@ export default function ReportPage() {
         <h2 className="text-2xl font-semibold tracking-tight text-ink mb-4">
           Section C: Assessment of Identified Risks &amp; Recommended Actions
         </h2>
+
+        {/* Findings overview — narrative summary */}
+        <div className="mb-8 break-inside-avoid">
+          <h3 className="font-semibold text-ink mb-2">Findings overview</h3>
+          {currentJob.summary.trim() !== "" ? (
+            <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+              {currentJob.summary}
+            </div>
+          ) : (
+            <NotCaptured>
+              Narrative summary has not been generated yet. Open the
+              assessment overview and use &ldquo;Generate with AI&rdquo; under
+              Narrative summary.
+            </NotCaptured>
+          )}
+        </div>
 
         {/* Ratings guide */}
         <div className="mb-6 break-inside-avoid">
