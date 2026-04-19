@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Measure, MeasurePhoto, Photo, Premises } from "@/lib/types";
+import { JobType, Measure, MeasurePhoto, Photo, Premises } from "@/lib/types";
 import { compressImage } from "@/lib/resize-image";
 import ImageLightbox from "@/components/ImageLightbox";
 
@@ -166,6 +166,7 @@ export default function MeasuresSection({
   measures,
   photos,
   premises,
+  jobType,
   onAdd,
   onUpdate,
   onAddPhoto,
@@ -175,6 +176,7 @@ export default function MeasuresSection({
   measures: Measure[];
   photos: Photo[];
   premises: Premises;
+  jobType: JobType;
   onAdd: (
     description: string,
     photo_ids: string[],
@@ -234,6 +236,7 @@ export default function MeasuresSection({
             responsible_person: premises.responsible_person,
           },
           extract: "measures",
+          job_type: jobType,
         }),
       })
         .then((res) => {

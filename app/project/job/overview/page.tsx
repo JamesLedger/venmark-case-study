@@ -9,6 +9,7 @@ import {
   WORKFLOW_STATUS_LABELS,
   WORKFLOW_STATUS_COLORS,
   WorkflowStatus,
+  categoriesForJobType,
 } from "@/lib/types";
 import DetailsForm from "@/components/DetailsForm";
 import MeasuresSection from "@/components/MeasuresSection";
@@ -154,6 +155,7 @@ export default function JobPage() {
           measures={currentJob.measures}
           photos={currentJob.photos}
           premises={currentPremises}
+          jobType={currentJob.type}
           onAdd={addMeasure}
           onUpdate={updateMeasure}
           onAddPhoto={addMeasurePhoto}
@@ -166,6 +168,8 @@ export default function JobPage() {
         <HazardsSection
           findings={allFindings}
           premises={currentPremises}
+          categories={categoriesForJobType(currentJob.type)}
+          jobType={currentJob.type}
           onAdd={(finding: Finding) => addFinding(finding)}
           onDelete={deleteFinding}
         />
@@ -175,6 +179,7 @@ export default function JobPage() {
         actions={currentJob.actions_taken}
         findings={allFindings}
         premises={currentPremises}
+        jobType={currentJob.type}
         onAdd={addActionTaken}
         onUpdate={updateActionTaken}
         onDelete={deleteActionTaken}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ActionTaken, Finding, Premises } from "@/lib/types";
+import { ActionTaken, Finding, JobType, Premises } from "@/lib/types";
 
 function formatToday(): string {
   const d = new Date();
@@ -25,6 +25,7 @@ export default function ActionsSection({
   actions,
   findings,
   premises,
+  jobType,
   onAdd,
   onUpdate,
   onDelete,
@@ -32,6 +33,7 @@ export default function ActionsSection({
   actions: ActionTaken[];
   findings: Finding[];
   premises: Premises;
+  jobType: JobType;
   onAdd: (fields?: Partial<Omit<ActionTaken, "id">>) => void;
   onUpdate: (id: string, fields: Partial<Omit<ActionTaken, "id">>) => void;
   onDelete: (id: string) => void;
@@ -57,6 +59,7 @@ export default function ActionsSection({
         body: JSON.stringify({
           description,
           today: formatToday(),
+          job_type: jobType,
           premises: {
             name: premises.name,
             address: premises.address,

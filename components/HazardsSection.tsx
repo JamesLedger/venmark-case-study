@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CATEGORIES, Finding, Premises } from "@/lib/types";
+import { Finding, JobType, Premises } from "@/lib/types";
 import { compressImage } from "@/lib/resize-image";
 import { riskOverall, riskColor, riskLabel } from "@/lib/risk";
 import ImageLightbox from "@/components/ImageLightbox";
@@ -41,8 +41,8 @@ type FormState = {
   res_s: number;
 };
 
-const emptyForm = (): FormState => ({
-  category: CATEGORIES[0],
+const emptyForm = (categories: readonly string[]): FormState => ({
+  category: categories[0] ?? "",
   location: "",
   hazard_description: "",
   persons_affected: "",
@@ -168,16 +168,20 @@ function HazardRow({
 export default function HazardsSection({
   findings,
   premises,
+  categories,
+  jobType,
   onAdd,
   onDelete,
 }: {
   findings: Finding[];
   premises: Premises;
+  categories: readonly string[];
+  jobType: JobType;
   onAdd: (finding: Finding) => void;
   onDelete: (id: string) => void;
 }) {
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<FormState>(emptyForm());
+  const [form, setForm] = useState<FormState>(emptyForm(categories));
   const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string; status: "loading" | "empty" | "error"; message?: string }[]>([]);
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -214,7 +218,7 @@ export default function HazardsSection({
     };
 
     onAdd(finding);
-    setForm(emptyForm());
+    setForm(emptyForm(categories));
     setShowForm(false);
   }
 
@@ -242,6 +246,7 @@ export default function HazardsSection({
             responsible_person: premises.responsible_person,
           },
           extract: "hazards",
+          job_type: jobType,
         }),
       })
         .then((res) => {
@@ -444,7 +449,7 @@ export default function HazardsSection({
                 onChange={(e) => update("category", e.target.value)}
                 className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:bg-white focus:border-neutral-400 transition-colors"
               >
-                {CATEGORIES.map((c) => (
+                {categories.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -582,7 +587,7 @@ export default function HazardsSection({
               type="button"
               onClick={() => {
                 setShowForm(false);
-                setForm(emptyForm());
+                setForm(emptyForm(categories));
               }}
               className="border border-neutral-300 text-neutral-700 px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-50 transition-colors"
             >

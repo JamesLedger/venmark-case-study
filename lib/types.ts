@@ -46,7 +46,7 @@ export const EMPTY_PREMISES_DETAILS: PremisesDetails = {
   fire_loss_experience: "",
 };
 
-export type JobType = "fire";
+export type JobType = "fire" | "asbestos";
 
 export type WorkflowStatus =
   | "upcoming"
@@ -172,7 +172,7 @@ export type Photo = {
   error: string | null;
 };
 
-export const CATEGORIES = [
+export const FIRE_CATEGORIES = [
   "Means of Escape",
   "Fire Detection and Warning Systems",
   "Fire Fighting Equipment",
@@ -185,6 +185,29 @@ export const CATEGORIES = [
   "Arson Prevention",
 ] as const;
 
+export const ASBESTOS_CATEGORIES = [
+  "Sprayed Coatings",
+  "Thermal Insulation (Lagging)",
+  "Asbestos Insulating Board (AIB)",
+  "Asbestos Cement",
+  "Textured Coatings",
+  "Floor Tiles & Sheeting",
+  "Gaskets, Seals & Ropes",
+  "Roofing & Cladding",
+  "Bitumen Products",
+  "Management of Asbestos",
+] as const;
+
+export function categoriesForJobType(type: JobType): readonly string[] {
+  return type === "asbestos" ? ASBESTOS_CATEGORIES : FIRE_CATEGORIES;
+}
+
 export const JOB_TYPE_LABELS: Record<JobType, string> = {
   fire: "Fire Safety",
+  asbestos: "Asbestos",
+};
+
+export const JOB_TYPE_REPORT_TITLES: Record<JobType, string> = {
+  fire: "Fire Risk Assessment",
+  asbestos: "Asbestos Management Survey",
 };

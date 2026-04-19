@@ -36,6 +36,7 @@ type RequestBody = {
   measures: MeasureContext[];
   findings: FindingContext[];
   actions: ActionContext[];
+  job_type?: "fire" | "asbestos";
 };
 
 const TOOL: Anthropic.Tool = {
@@ -55,7 +56,10 @@ const TOOL: Anthropic.Tool = {
   },
 };
 
-const SYSTEM_PROMPT = `You are a fire safety assessor's assistant. Write the narrative findings summary section of a UK fire risk assessment report. Use only the information provided — do not invent details. Be concise, professional, and specific. No bullet points, no markdown, no headings.`;
+const SYSTEM_PROMPTS = {
+  fire: `You are a fire safety assessor's assistant. Write the narrative findings summary section of a UK fire risk assessment report. Use only the information provided — do not invent details. Be concise, professional, and specific. No bullet points, no markdown, no headings.`,
+  asbestos: `You are a UKATA-trained asbestos surveyor's assistant. Write the narrative findings summary section of a UK asbestos management survey report (HSG264). Focus on the presence, condition and accessibility of suspected asbestos-containing materials (ACMs), the adequacy of existing management arrangements (register, labelling, condition monitoring), and any priority actions required. Use only the information provided — do not invent details. Be concise, professional, and specific. No bullet points, no markdown, no headings.`,
+} as const;
 
 export async function POST(req: NextRequest) {
   try {
@@ -108,10 +112,12 @@ ${actionsContext}
 
 Write the narrative findings summary for this report.`;
 
+    const jobType = body.job_type === "asbestos" ? "asbestos" : "fire";
+
     const response = await client.messages.create({
       model: MODEL,
       max_tokens: 1536,
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPTS[jobType],
       tools: [TOOL],
       tool_choice: { type: "tool", name: "record_job_summary" },
       messages: [{ role: "user", content: userMessage }],

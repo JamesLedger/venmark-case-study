@@ -50,6 +50,7 @@ export default function SummarySection({
           },
           assessment_date: job.assessment_date,
           assessor_name: job.assessor_name,
+          job_type: job.type,
           measures: measures.map((m) => ({
             ref: m.ref,
             description: m.description,

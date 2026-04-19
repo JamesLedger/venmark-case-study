@@ -13,6 +13,7 @@ type RequestBody = {
   data_url: string;
   premises: PremisesInput;
   extract: "measures" | "hazards";
+  job_type?: "fire" | "asbestos";
 };
 
 const MEASURES_TOOL: Anthropic.Tool = {
@@ -85,9 +86,15 @@ const HAZARDS_TOOL: Anthropic.Tool = {
 };
 
 const SYSTEM_PROMPTS = {
-  measures: `You are a fire safety assessor's assistant. Analyse the photograph and identify fire safety measures in place. Keep each measure description to 1-2 sentences maximum — just state what the measure is and where it is.`,
-  hazards: `You are a fire safety assessor's assistant. Analyse the photograph and identify fire safety hazards, deficiencies, or concerns. For each finding, assess risk using a 1-5 scale for likelihood and severity. Overall = likelihood × severity mapped to 1-5 bands (1-2→1, 3-6→2, 7-12→3, 13-18→4, 19-25→5). Be specific and professional.`,
-};
+  fire: {
+    measures: `You are a fire safety assessor's assistant. Analyse the photograph and identify fire safety measures in place. Keep each measure description to 1-2 sentences maximum — just state what the measure is and where it is.`,
+    hazards: `You are a fire safety assessor's assistant. Analyse the photograph and identify fire safety hazards, deficiencies, or concerns. For each finding, assess risk using a 1-5 scale for likelihood and severity. Overall = likelihood × severity mapped to 1-5 bands (1-2→1, 3-6→2, 7-12→3, 13-18→4, 19-25→5). Be specific and professional. Categories should be one of: Means of Escape, Fire Detection and Warning Systems, Fire Fighting Equipment, Emergency Lighting, Signs and Notices, Structural Fire Protection, Surface Spread of Flame, Housekeeping and Maintenance, Management of Fire Safety, Arson Prevention.`,
+  },
+  asbestos: {
+    measures: `You are a UKATA-trained asbestos surveyor's assistant working to HSG264. Analyse the photograph and identify asbestos management controls already in place (warning labels, asbestos registers on display, encapsulation, sealed access hatches, maintenance signage). Keep each description to 1-2 sentences maximum — just state what the control is and where it is. Do not describe generic building features.`,
+    hazards: `You are a UKATA-trained asbestos surveyor's assistant working to HSG264 (Asbestos: The Survey Guide). Analyse the photograph and identify suspected asbestos-containing materials (ACMs) or management deficiencies. Treat any material that COULD plausibly contain asbestos based on age, type or appearance as a presumed ACM and record it accordingly — samples are not taken during management surveys. For each finding, assess risk using a 1-5 scale for likelihood (of fibre release) and severity (of exposure). Overall = likelihood × severity mapped to 1-5 bands (1-2→1, 3-6→2, 7-12→3, 13-18→4, 19-25→5). Be specific and professional. Categories should be one of: Sprayed Coatings, Thermal Insulation (Lagging), Asbestos Insulating Board (AIB), Asbestos Cement, Textured Coatings, Floor Tiles & Sheeting, Gaskets Seals & Ropes, Roofing & Cladding, Bitumen Products, Management of Asbestos.`,
+  },
+} as const;
 
 export async function POST(req: NextRequest) {
   try {
@@ -103,6 +110,7 @@ export async function POST(req: NextRequest) {
 
     const tool = body.extract === "measures" ? MEASURES_TOOL : HAZARDS_TOOL;
     const toolName = body.extract === "measures" ? "record_measures" : "record_hazards";
+    const jobType = body.job_type === "asbestos" ? "asbestos" : "fire";
 
     const premisesContext = [
       `Premises: ${body.premises.name}`,
@@ -114,7 +122,7 @@ export async function POST(req: NextRequest) {
     const response = await client.messages.create({
       model: MODEL,
       max_tokens: 4096,
-      system: SYSTEM_PROMPTS[body.extract],
+      system: SYSTEM_PROMPTS[jobType][body.extract],
       tools: [tool],
       tool_choice: { type: "tool", name: toolName },
       messages: [

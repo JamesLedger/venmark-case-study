@@ -22,6 +22,7 @@ type RequestBody = {
   premises: PremisesInput;
   findings: FindingContext[];
   today: string; // DD/MM/YYYY
+  job_type?: "fire" | "asbestos";
 };
 
 const EXPAND_ACTION_TOOL: Anthropic.Tool = {
@@ -67,9 +68,14 @@ const EXPAND_ACTION_TOOL: Anthropic.Tool = {
   },
 };
 
-const SYSTEM_PROMPT = `You are a fire safety assessor's assistant. The assessor has logged a short note describing a remediation action they took against a fire safety hazard. Expand that short note into a fully detailed entry for the follow-up actions log of a fire risk assessment report.
+const SYSTEM_PROMPTS = {
+  fire: `You are a fire safety assessor's assistant. The assessor has logged a short note describing a remediation action they took against a fire safety hazard. Expand that short note into a fully detailed entry for the follow-up actions log of a fire risk assessment report.
 
-Use the provided list of hazard findings as context — where relevant, weave the related hazard reference into the action text itself (e.g. "addresses H-2.0"). Be professional, specific, and plausible — do not invent named individuals. Match the tone and detail level expected in UK fire risk assessment documentation.`;
+Use the provided list of hazard findings as context — where relevant, weave the related hazard reference into the action text itself (e.g. "addresses H-2.0"). Be professional, specific, and plausible — do not invent named individuals. Match the tone and detail level expected in UK fire risk assessment documentation.`,
+  asbestos: `You are a UKATA-trained asbestos surveyor's assistant. The surveyor has logged a short note describing a management action taken against a suspected or known asbestos-containing material (ACM). Expand that short note into a fully detailed entry for the follow-up actions log of an asbestos management survey.
+
+Use the provided list of ACM findings as context — where relevant, weave the related finding reference into the action text itself (e.g. "addresses H-2.0"). Actions should reflect HSG264 / Control of Asbestos Regulations 2012 terminology — labelling, encapsulation, air monitoring, licensed removal by an HSE-licensed contractor, updates to the asbestos register, or management plan revisions. Be professional, specific, and plausible — do not invent named individuals.`,
+} as const;
 
 export async function POST(req: NextRequest) {
   try {
@@ -111,10 +117,12 @@ Assessor's short note about the action taken:
 
 Expand this into a full follow-up action entry. If a hazard finding is clearly related, mention its reference (e.g. H-2.0) in the action text.`;
 
+    const jobType = body.job_type === "asbestos" ? "asbestos" : "fire";
+
     const response = await client.messages.create({
       model: MODEL,
       max_tokens: 1024,
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPTS[jobType],
       tools: [EXPAND_ACTION_TOOL],
       tool_choice: { type: "tool", name: "record_follow_up_action" },
       messages: [{ role: "user", content: userMessage }],
