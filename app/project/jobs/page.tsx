@@ -138,11 +138,7 @@ export default function PremisesJobsPage() {
                   <td className="px-5 py-4 text-neutral-600">{job.assessor_name}</td>
                   <td className="px-5 py-4">
                     <span className="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-neutral-100 text-neutral-700 text-xs font-medium">
-                      {job.findings.length +
-                        job.photos.reduce(
-                          (n, p) => n + (p.analysis?.findings.length ?? 0),
-                          0,
-                        )}
+                      {job.findings.length}
                     </span>
                   </td>
                   <td className="px-5 py-4" onClick={(e) => e.stopPropagation()}>

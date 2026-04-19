@@ -51,10 +51,7 @@ export default function JobPage() {
 
   if (!currentPremises || !currentJob) return null;
 
-  const photoFindings = currentJob.photos.flatMap(
-    (p) => p.analysis?.findings ?? [],
-  );
-  const allFindings = [...currentJob.findings, ...photoFindings];
+  const allFindings = currentJob.findings;
 
   return (
     <main className="w-full max-w-6xl mx-auto px-8 pt-12 pb-24">
@@ -153,7 +150,6 @@ export default function JobPage() {
       <div className="mb-10">
         <MeasuresSection
           measures={currentJob.measures}
-          photos={currentJob.photos}
           premises={currentPremises}
           jobType={currentJob.type}
           onAdd={addMeasure}

@@ -106,9 +106,8 @@ export type MeasurePhoto = {
 /** A single fire equipment / measure entry in the "Measures in Place" section. */
 export type Measure = {
   id: string;
-  ref: string; // e.g. "M-1.0", "M-1.1", "M-2.0"
+  ref: string; // e.g. "M-1.1", "M-1.2", "M-2.1"
   description: string; // free text — what the measure is and where it is located
-  photo_ids: string[]; // references to Photo.id on the same job
   photos: MeasurePhoto[]; // images uploaded directly against this measure
 };
 
@@ -118,12 +117,10 @@ export type Job = {
   assessment_date: string;
   assessor_name: string;
   details: JobDetails;
-  photos: Photo[];
   findings: Finding[];
   measures: Measure[];
   actions_taken: ActionTaken[];
   summary: string;
-  status: "draft" | "extracting" | "ready";
   workflow_status: WorkflowStatus;
 };
 
@@ -155,21 +152,6 @@ export type Finding = {
   recommendations: string;
   residual_risk: RiskRating;
   images?: MeasurePhoto[];
-};
-
-export type PhotoAnalysis = {
-  image_description: string;
-  categories_addressed: string[];
-  findings: Finding[];
-};
-
-export type Photo = {
-  id: string;
-  file_name: string;
-  data_url: string;
-  location_hint: string;
-  analysis: PhotoAnalysis | null;
-  error: string | null;
 };
 
 export const FIRE_CATEGORIES = [

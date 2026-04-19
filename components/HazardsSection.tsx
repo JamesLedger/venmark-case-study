@@ -6,26 +6,18 @@ import { compressImage } from "@/lib/resize-image";
 import { riskOverall, riskColor, riskLabel } from "@/lib/risk";
 import ImageLightbox from "@/components/ImageLightbox";
 
-function nextHazardRef(existingFindings: Finding[]): string {
-  const existingGroups = existingFindings
-    .map((f) => {
-      const match = f.id.match(/^H(\d+)\./);
-      return match ? parseInt(match[1], 10) : 0;
-    })
-    .filter((n) => n > 0);
-  const groupNum =
-    existingGroups.length > 0 ? Math.max(...existingGroups) + 1 : 1;
-  return `H-${groupNum}.0`;
-}
-
 function nextGroupRef(existingFindings: Finding[]): number {
   const existingGroups = existingFindings
     .map((f) => {
-      const match = f.id.match(/^H(\d+)\./);
+      const match = f.id.match(/^H-(\d+)\./);
       return match ? parseInt(match[1], 10) : 0;
     })
     .filter((n) => n > 0);
   return existingGroups.length > 0 ? Math.max(...existingGroups) + 1 : 1;
+}
+
+function nextHazardRef(existingFindings: Finding[]): string {
+  return `H-${nextGroupRef(existingFindings)}.1`;
 }
 
 type FormState = {
@@ -262,7 +254,7 @@ export default function HazardsSection({
           data.findings.forEach((f, i) => {
             onAdd({
               ...f,
-              id: `H-${groupNum}.${i}`,
+              id: `H-${groupNum}.${i + 1}`,
               images: [{
                 id: crypto.randomUUID(),
                 file_name: file.name,

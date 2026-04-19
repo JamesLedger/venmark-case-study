@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useCallback, useMemo, useEffect, ReactNode } from "react";
 import { get, set } from "idb-keyval";
-import { Premises, PremisesDetails, Job, JobType, JobDetails, WorkflowStatus, Finding, Measure, MeasurePhoto, PhotoAnalysis, ActionTaken, EMPTY_JOB_DETAILS, EMPTY_PREMISES_DETAILS } from "./types";
+import { Premises, PremisesDetails, Job, JobType, JobDetails, WorkflowStatus, Finding, Measure, MeasurePhoto, ActionTaken, EMPTY_JOB_DETAILS, EMPTY_PREMISES_DETAILS } from "./types";
 
 type PremisesInput = {
   name: string;
@@ -41,8 +41,8 @@ type AppContextType = {
   updateJobSummary: (summary: string) => void;
 
   // Measure actions
-  addMeasure: (description: string, photo_ids: string[], photos?: MeasurePhoto[], ref?: string) => void;
-  updateMeasure: (id: string, fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>) => void;
+  addMeasure: (description: string, photos?: MeasurePhoto[], ref?: string) => void;
+  updateMeasure: (id: string, fields: Partial<Pick<Measure, "description" | "photos">>) => void;
   addMeasurePhoto: (measureId: string, photo: MeasurePhoto) => void;
   removeMeasurePhoto: (measureId: string, photoId: string) => void;
   deleteMeasure: (id: string) => void;
@@ -55,13 +55,6 @@ type AppContextType = {
   addActionTaken: (fields?: Partial<Omit<ActionTaken, "id">>) => void;
   updateActionTaken: (id: string, fields: Partial<Omit<ActionTaken, "id">>) => void;
   deleteActionTaken: (id: string) => void;
-
-  // Photo/analysis actions (operate on current job)
-  addPhoto: (photo: { id: string; file_name: string; data_url: string; location_hint: string }) => void;
-  setAnalysisForPhoto: (id: string, analysis: PhotoAnalysis | null, error: string | null) => void;
-  setStatus: (status: Job["status"]) => void;
-  updateLocationHint: (id: string, hint: string) => void;
-  removePhoto: (id: string) => void;
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -94,6 +87,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
               ...j,
               actions_taken: j.actions_taken ?? [],
               summary: j.summary ?? "",
+              measures: (j.measures ?? []).map((m) => ({
+                id: m.id,
+                ref: m.ref,
+                description: m.description,
+                photos: m.photos ?? [],
+              })),
             })),
           }))
         );
@@ -104,12 +103,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // Persist to IndexedDB whenever state changes (skip until initial load is done)
+  // Persist to IndexedDB whenever state changes. Debounced so a burst of
+  // edits (e.g. typing in a text field) only writes once the user pauses.
   useEffect(() => {
     if (!ready) return;
-    set(IDB_PREMISES, premisesList);
-    set(IDB_PREMISES_ID, currentPremisesId);
-    set(IDB_JOB_ID, currentJobId);
+    const timer = setTimeout(() => {
+      set(IDB_PREMISES, premisesList);
+      set(IDB_PREMISES_ID, currentPremisesId);
+      set(IDB_JOB_ID, currentJobId);
+    }, 400);
+    return () => clearTimeout(timer);
   }, [ready, premisesList, currentPremisesId, currentJobId]);
 
   const currentPremises = useMemo(
@@ -199,12 +202,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         id,
         ...input,
         details: { ...EMPTY_JOB_DETAILS },
-        photos: [],
         findings: [],
         measures: [],
         actions_taken: [],
         summary: "",
-        status: "draft",
         workflow_status: "upcoming",
       };
       setPremisesList((prev) =>
@@ -303,13 +304,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // --- Measure actions ---
 
   const addMeasure = useCallback(
-    (description: string, photo_ids: string[], photos: MeasurePhoto[] = [], ref?: string) => {
+    (description: string, photos: MeasurePhoto[] = [], ref?: string) => {
       const id = crypto.randomUUID();
       updateCurrentJob((j) => {
-        const measureRef = ref ?? `M-${j.measures.length + 1}.0`;
+        const measureRef = ref ?? `M-${j.measures.length + 1}.1`;
         return {
           ...j,
-          measures: [...j.measures, { id, ref: measureRef, description, photo_ids, photos }],
+          measures: [...j.measures, { id, ref: measureRef, description, photos }],
         };
       });
     },
@@ -317,7 +318,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const updateMeasure = useCallback(
-    (id: string, fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>) => {
+    (id: string, fields: Partial<Pick<Measure, "description" | "photos">>) => {
       updateCurrentJob((j) => ({
         ...j,
         measures: j.measures.map((m) => (m.id === id ? { ...m, ...fields } : m)),
@@ -428,55 +429,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [updateCurrentJob],
   );
 
-  // --- Photo/analysis actions ---
-
-  const addPhoto = useCallback(
-    (photo: { id: string; file_name: string; data_url: string; location_hint: string }) => {
-      updateCurrentJob((j) => ({
-        ...j,
-        photos: [...j.photos, { ...photo, analysis: null, error: null }],
-      }));
-    },
-    [updateCurrentJob]
-  );
-
-  const setAnalysisForPhoto = useCallback(
-    (id: string, analysis: PhotoAnalysis | null, error: string | null) => {
-      updateCurrentJob((j) => ({
-        ...j,
-        photos: j.photos.map((p) => (p.id === id ? { ...p, analysis, error } : p)),
-      }));
-    },
-    [updateCurrentJob]
-  );
-
-  const setStatus = useCallback(
-    (status: Job["status"]) => {
-      updateCurrentJob((j) => ({ ...j, status }));
-    },
-    [updateCurrentJob]
-  );
-
-  const updateLocationHint = useCallback(
-    (id: string, hint: string) => {
-      updateCurrentJob((j) => ({
-        ...j,
-        photos: j.photos.map((p) => (p.id === id ? { ...p, location_hint: hint } : p)),
-      }));
-    },
-    [updateCurrentJob]
-  );
-
-  const removePhoto = useCallback(
-    (id: string) => {
-      updateCurrentJob((j) => ({
-        ...j,
-        photos: j.photos.filter((p) => p.id !== id),
-      }));
-    },
-    [updateCurrentJob]
-  );
-
   return (
     <AppContext.Provider
       value={{
@@ -506,11 +458,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addActionTaken,
         updateActionTaken,
         deleteActionTaken,
-        addPhoto,
-        setAnalysisForPhoto,
-        setStatus,
-        updateLocationHint,
-        removePhoto,
       }}
     >
       {ready ? children : null}

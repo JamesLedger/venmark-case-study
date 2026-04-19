@@ -1,13 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { JobType, Measure, MeasurePhoto, Photo, Premises } from "@/lib/types";
+import { JobType, Measure, MeasurePhoto, Premises } from "@/lib/types";
 import { compressImage } from "@/lib/resize-image";
 import ImageLightbox from "@/components/ImageLightbox";
 
 function MeasureRow({
   measure,
-  photoMap,
   onUpdate,
   onAddPhoto,
   onRemovePhoto,
@@ -15,10 +14,9 @@ function MeasureRow({
   onViewImage,
 }: {
   measure: Measure;
-  photoMap: Map<string, Photo>;
   onUpdate: (
     id: string,
-    fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>,
+    fields: Partial<Pick<Measure, "description" | "photos">>,
   ) => void;
   onAddPhoto: (measureId: string, photo: MeasurePhoto) => void;
   onRemovePhoto: (measureId: string, photoId: string) => void;
@@ -51,10 +49,7 @@ function MeasureRow({
   }
 
   const directPhotos = measure.photos ?? [];
-  const linkedPhotos = measure.photo_ids
-    .map((id) => photoMap.get(id))
-    .filter(Boolean) as Photo[];
-  const hasAnyPhoto = directPhotos.length > 0 || linkedPhotos.length > 0;
+  const hasAnyPhoto = directPhotos.length > 0;
 
   return (
     <tr className="border-b border-slate-100 last:border-0 align-top">
@@ -119,17 +114,6 @@ function MeasureRow({
               </button>
             </div>
           ))}
-          {linkedPhotos.map((p) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={p.id}
-              src={p.data_url}
-              alt={p.file_name}
-              title={`${p.file_name} (linked)`}
-              onClick={() => onViewImage(p.data_url, p.file_name)}
-              className="w-14 h-10 object-cover rounded border border-slate-200 opacity-75 cursor-pointer hover:opacity-60 transition-opacity"
-            />
-          ))}
           {!hasAnyPhoto && (
             <span className="text-xs text-slate-400 italic">None</span>
           )}
@@ -164,7 +148,6 @@ function MeasureRow({
 
 export default function MeasuresSection({
   measures,
-  photos,
   premises,
   jobType,
   onAdd,
@@ -174,18 +157,16 @@ export default function MeasuresSection({
   onDelete,
 }: {
   measures: Measure[];
-  photos: Photo[];
   premises: Premises;
   jobType: JobType;
   onAdd: (
     description: string,
-    photo_ids: string[],
     photos?: MeasurePhoto[],
     ref?: string,
   ) => void;
   onUpdate: (
     id: string,
-    fields: Partial<Pick<Measure, "description" | "photo_ids" | "photos">>,
+    fields: Partial<Pick<Measure, "description" | "photos">>,
   ) => void;
   onAddPhoto: (measureId: string, photo: MeasurePhoto) => void;
   onRemovePhoto: (measureId: string, photoId: string) => void;
@@ -193,23 +174,15 @@ export default function MeasuresSection({
 }) {
   const [showForm, setShowForm] = useState(false);
   const [description, setDescription] = useState("");
-  const [selectedPhotoIds, setSelectedPhotoIds] = useState<string[]>([]);
   const [pendingExtractions, setPendingExtractions] = useState<{ id: string; fileName: string; dataUrl: string; status: "loading" | "empty" | "error"; message?: string }[]>([]);
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    onAdd(description.trim(), selectedPhotoIds);
+    onAdd(description.trim());
     setDescription("");
-    setSelectedPhotoIds([]);
     setShowForm(false);
-  }
-
-  function togglePhoto(id: string) {
-    setSelectedPhotoIds((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
-    );
   }
 
   function handleImageExtract(e: React.ChangeEvent<HTMLInputElement>) {
@@ -262,7 +235,7 @@ export default function MeasuresSection({
               file_name: file.name,
               data_url: dataUrl,
             };
-            onAdd(m.description, [], [photo], `M-${groupNum}.${i}`);
+            onAdd(m.description, [photo], `M-${groupNum}.${i + 1}`);
           });
           setPendingExtractions((prev) => prev.filter((p) => p.id !== pendingId));
         })
@@ -273,8 +246,6 @@ export default function MeasuresSection({
     };
     reader.readAsDataURL(file);
   }
-
-  const photoMap = new Map(photos.map((p) => [p.id, p]));
 
   return (
     <div>
@@ -354,7 +325,6 @@ export default function MeasuresSection({
                 <MeasureRow
                   key={m.id}
                   measure={m}
-                  photoMap={photoMap}
                   onUpdate={onUpdate}
                   onAddPhoto={onAddPhoto}
                   onRemovePhoto={onRemovePhoto}
@@ -424,35 +394,6 @@ export default function MeasuresSection({
               className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
             />
           </div>
-          {photos.length > 0 && (
-            <div className="mb-4">
-              <label className="block text-xs font-medium text-slate-700 mb-2">
-                Link Images
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {photos.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => togglePhoto(p.id)}
-                    className={`flex items-center gap-1.5 border rounded px-2 py-1 text-xs transition-colors ${
-                      selectedPhotoIds.includes(p.id)
-                        ? "border-slate-800 bg-slate-800 text-white"
-                        : "border-slate-300 text-slate-600 hover:border-slate-500"
-                    }`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={p.data_url}
-                      alt=""
-                      className="w-6 h-6 object-cover rounded"
-                    />
-                    {p.file_name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           <div className="flex gap-3">
             <button
               type="submit"
@@ -466,7 +407,6 @@ export default function MeasuresSection({
               onClick={() => {
                 setShowForm(false);
                 setDescription("");
-                setSelectedPhotoIds([]);
               }}
               className="border border-neutral-300 text-neutral-700 px-5 py-2.5 rounded-full text-sm font-medium hover:bg-neutral-50 transition-colors"
             >
